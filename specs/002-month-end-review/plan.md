@@ -28,9 +28,9 @@ Extend the accountant's existing Month-end review page from a company summary in
 | III. Verification | Use hackathon focused checks. | Each workstream has an observable check. Model changes also require labelled Promptfoo results. Unit and end-to-end suites are optional only on explicit request. |
 | IV. Compatibility | Existing session, owner IDs, profiles and company selection are inputs. | Additive tables, scoped period selection and an atomic update to the existing summary preserve Initial Setup. |
 | V. Data and credentials | Synthetic files only, backend secrets and authenticated reads. | Private R2 originals, explicit scope guards, synthetic-only upload guidance and safe draft validation apply throughout. |
-| Delivery | Separate implementer and reviewer per task, one approved task per commit. | File ownership and dependencies below support parallel work with serialized integration and deployments. |
+| Delivery | Implementers verify each task and commit by task ID. | Disjoint ownership supports parallel work and one deployment per phase. |
 
-Both design gates pass under [constitution v5.0.0](../../.specify/memory/constitution.md). Runtime acceptance is measured during implementation.
+Both design gates pass under [constitution v6.0.0](../../.specify/memory/constitution.md). Runtime acceptance is measured during implementation.
 
 ## Project structure
 
@@ -55,6 +55,6 @@ These workstreams guide task generation. Each implementation task must name its 
 2. **Parallel domain work.** Give statement import, proof intake/extraction, deterministic matching, request formatting and the synthetic sample separate modules. They can build against the frozen types and labelled fixtures. Verify respectively with a reconciled statement, a retry on the same file, planted exceptions, a resolved question excluded from email and exact November counts. A single intake coordinator owns reservations and file publication.
 3. **Parallel views.** Assign upload/progress, summary/table, line review, and client request to disjoint component files. Each consumes the same scoped read model. Preserve the design's green workspace, four actionable tiles and right-side request drawer. Check keyboard operation, reduced motion, accessible status text and focus restoration at each component's normal entry point. The table defaults to Needs attention and Review is its only row action.
 4. **Integrate by vertical slice.** The integration owner sequences changes to the shared page and routes. Advance the selected month's persisted jobs, invalidate stale snapshots on selection changes and update the existing workspace summary. Deliver read-only-safe slices before enabling their write controls. Integrate sign-off after every write path honors its lock. Verify filtered CSV export against the complete month and an authorized second-browser download.
-5. **Accept and deploy.** The orchestrator assigns a lighter-model implementer and separate higher-capability reviewer to every task. Use disjoint files or worktrees. On approval integrate one task-ID commit, build and deploy each app-changing commit to the existing Kino Site, verify deployment and record the observed check. Serialize deployment in commit order. Documentation-only changes use a documentation check.
+5. **Accept and deploy.** Each implementer runs a focused local check and commits the task. The orchestrator builds the completed phase, deploys it to the existing Kino Site and checks its normal entry point.
 
 The preprocessed fixture follows the PRD's supplier invoice for Soon Lee on 17 November. The raw ZIP contains a voucher for that case and keeps its own expected labels. The plan requires both the deterministic demo and an independently measured fresh import. [Fixture decision](contracts/review-rules.md#november-acceptance-oracle)

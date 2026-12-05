@@ -88,7 +88,7 @@ MUST explain its reason and update the affected project guidance.
 ## Development Workflow
 
 Feature plans MUST identify applicable principles and describe how the work will
-be verified. Before accepting a change, the reviewer MUST check that the
+be verified. Before committing a change, the implementer MUST check that the
 implementation meets its acceptance criteria, inspect the verification results,
 and resolve any unmet constitutional requirement.
 
@@ -117,17 +117,9 @@ outcomes, and the planted exceptions relevant to the change.
   changes to shared contracts and integration. Parallel implementers MUST have
   separate worktrees or disjoint file ownership. Tasks that change the same
   shared files MUST be sequenced.
-- Every implementation task MUST have an implementer sub-agent using a lighter
-  model and a separate reviewer sub-agent using a higher-capability model. The
-  reviewer MUST check the task's acceptance criteria, shared contracts, and
-  the observed result of the focused check. The orchestrator MUST route findings back to the
-  implementer and obtain review approval before accepting the task.
-- After review approval, the orchestrator MUST integrate each task in its own
-  Git commit identified by task ID. For each task that changes the running app,
-  build and deploy that commit to the current Kino Site immediately. Serialize
-  deployments in integration order and confirm the deployment succeeds before
-  marking the task complete. Include the focused check and review outcome in
-  the handoff. Documentation-only changes complete after a documentation check.
+- The implementer MUST run the quickest local check that demonstrates the task's acceptance criterion, record the result, fix any failure and commit the task separately with its ID. The orchestrator can implement integration tasks.
+- Build and deploy the integrated application once per completed feature phase. Verify the phase on the existing Kino Site and record the deployed version. Keep independent agents working on later tasks while a phase is publishing.
+- This amendment applies to pending work from 5 December 2026. Earlier per-task reviews and deployments remain valid. The change shortens the hackathon feedback cycle by grouping releases and assigning verification to the implementer.
 
 ## Governance
 
@@ -146,4 +138,4 @@ version for wording corrections and clarifications that preserve meaning. Record
 the amendment date when the constitution changes and retain the original
 ratification date.
 
-**Version**: 5.0.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-05
+**Version**: 6.0.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-05
