@@ -80,3 +80,11 @@ Each row lists all additional prerequisites beyond earlier dependencies inherite
 ## Delivery strategy
 
 Demo US1 first on the seeded workspace. Integrate US2 to demonstrate cross-browser profile maintenance, then US3 to verify isolation and restoration. This is the demo order. The dependency table permits storage, HTTP and UI agents to work on later stories while earlier stories are being integrated. Run T019 against the combined feature before claiming release acceptance.
+
+## Amendment — Public Kino login
+
+The owner approved option A. T004, T010, T011 and their initial verification above record the previous release. The following tasks replace its sign-in behavior. All depend on the [login contract](contracts/login.md). T020 and T021 can proceed concurrently; T022 integrates both. Each task has its own lighter-model implementer, independent higher-capability reviewer and reviewed commit.
+
+- [ ] T020 [P] [US1] Implement credentials, rate limiting, revocable sessions, additive D1 migration and unit checks in `web/src/server/session.ts`, `web/db/schema.ts`, `web/drizzle/` and `web/cloudflare-env.d.ts`. Verify expiry, rotation and preservation of prior owner keys.
+- [ ] T021 [P] [US1] Implement the login page and same-origin form handlers under `web/app/login/` and `web/app/api/auth/`; integrate logout and session-expiry navigation in `web/src/ui/workspace/`. Test redirects, cookie flags, failures and logout.
+- [ ] T022 [US1] Replace the Sites identity guard in `web/src/server/access/accountant.ts`, wire page/API consumers and update affected tests. Verify protected data stays inaccessible without Kino credentials, provision secrets, deploy and verify publicly reachable login and authenticated workspace access.

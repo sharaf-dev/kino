@@ -1,6 +1,6 @@
 # Workspace API and repository contract
 
-All paths are same-origin. The backend obtains the accountant from trusted Sites request context and authorizes before reading, seeding or writing. Serve authenticated responses with `Cache-Control: private, no-store`. Writes require same-origin JSON, with Origin checked against the site's origin. Reject cross-origin writes with 403. Pages and API calls share the same authorization function.
+All paths are same-origin. The backend obtains the accountant from a validated Kino session and authorizes before reading, seeding or writing. Serve authenticated responses with `Cache-Control: private, no-store`. Writes require same-origin JSON, with Origin checked against the site's origin. Reject cross-origin writes with 403. Pages and API calls share the same authorization function.
 
 ## Shared types
 
@@ -15,7 +15,7 @@ type Snapshot = {
 }
 ```
 
-Return every company in directory order. The selected profile, including contact for future requests, is the unique directory entry matching selection.companyId. The summary always belongs to that selection. Return exactly these product fields. The server uses the Sites display name with the starter's identity fallback.
+Return every company in directory order. The selected profile, including contact for future requests, is the unique directory entry matching selection.companyId. The summary always belongs to that selection. Return exactly these product fields. The server uses the configured accountant username.
 
 | Method and path | JSON input | Result |
 |---|---|---|
@@ -45,7 +45,7 @@ Every API error is JSON shaped like `{"error":{"code":"INVALID_FIELDS","fields":
 | HTTP | Code | Consumer behavior |
 |---|---|---|
 | 400 / 415 | BAD_REQUEST / UNSUPPORTED_MEDIA_TYPE | Correct malformed JSON or send application/json. |
-| 401 / 403 | SIGN_IN_REQUIRED / ACCESS_DENIED | Start top-level Sites sign-in on 401. Show access denied on 403. Return no workspace data. |
+| 401 / 403 | SIGN_IN_REQUIRED / ACCESS_DENIED | Start Kino login on 401. Show access denied on 403. Return no workspace data. |
 | 404 | COMPANY_NOT_FOUND | Refresh directory and restore valid selection. |
 | 422 | INVALID_FIELDS | Mark affected controls and keep the draft. |
 | 409 | STALE_PROFILE | Keep draft and offer reload of the latest profile before resubmission. |

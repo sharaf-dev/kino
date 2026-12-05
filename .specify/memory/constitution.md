@@ -63,8 +63,9 @@ MUST explain its reason and update the affected project guidance.
   All uploaded files MUST be stored in Cloudflare R2 and linked to their D1
   records. The backend MUST authorize access to both records and files for the
   relevant company and period. Confirm an upload only after the file and its
-  record are both available. When account-based access is in scope, use Sign in
-  with ChatGPT. [Sites data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections)
+  record are both available. The accountant MVP MUST expose a public Kino login and authorize protected
+  data with a server-validated session for its single fixed account. Preserve
+  the existing D1 owner key across the migration from Site identity. [Sites data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections)
 
 ### OpenAI Services
 
@@ -145,4 +146,4 @@ version for wording corrections and clarifications that preserve meaning. Record
 the amendment date when the constitution changes and retain the original
 ratification date.
 
-**Version**: 3.1.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-05
+**Version**: 4.0.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-05

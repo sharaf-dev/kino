@@ -2,11 +2,9 @@
 
 ## Hosting and identity
 
-**Decision.** Adopt the Sites Vinext starter with React, Next.js App Router and the starter's Worker build. Use a private Site and compare the server-provided site-scoped user ID with the operator-configured `ACCOUNTANT_USER_ID` on every protected page and route. Missing configuration denies workspace and API access. The signed-in setup view displays the visitor's own site-scoped ID for the operator to configure. The loopback starter identity is suitable for local development.
+**Decision.** Host the public login on Sites and validate the fixed accountant credentials in the Worker. Store a salted verifier in hosted secrets and a digest of each expiring session token in D1. The existing owner key continues to scope workspace data after cutover.
 
-**Rationale.** Sites authenticates visitors, but sign-in alone does not determine which accountant owns Kino. Configure the trusted ID out of band. Use the starter's server-only identity helpers behind Sites ingress, dynamic rendering, and private, uncached responses. Email, company contact fields, browser-supplied identity and service credentials cannot establish membership. The starter emits the Worker entry point with its `sites()` build integration. [Sites data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections) · Installed Sites 1.1.7, `references/identity-and-secrets.md` and `templates/vinext-starter/README.md`.
-
-**Alternatives considered.** A custom OAuth flow duplicates Sites sign-in. Assigning the first visitor would let the wrong visitor claim the workspace.
+**Rationale.** The accountant needs access from a browser without a ChatGPT account. Kino must control both the login and direct record access. The user selected the public login over the prior owner-private deployment. [Login contract](contracts/login.md)
 
 ## Cross-device storage and atomic writes
 

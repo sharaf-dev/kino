@@ -1,6 +1,6 @@
 # Initial Setup data model
 
-D1 binding `DB` owns durable workspace state. All repository calls require the authorized accountant's site-scoped ID. IDs are opaque strings. Preserve company IDs on rename. Never accept an owner ID from a browser.
+D1 binding `DB` owns durable workspace state. All repository calls require the stable workspace owner key from the verified Kino session. IDs are opaque strings. Preserve company IDs on rename. Never accept an owner ID from a browser.
 
 | Table | Fields and constraints |
 |---|---|

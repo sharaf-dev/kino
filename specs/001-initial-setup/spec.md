@@ -12,6 +12,7 @@
 
 ### Session 2026-12-05
 
+- Q: How does the accountant sign in? → A: Visitors can open a public Kino login page. One fixed username and password unlock the existing accountant workspace. No ChatGPT sign-in is required.
 - Q: Who can access the MVP portal? → A: Only the designated accountant account can access the portal and its companies.
 - Q: Where should the accountant land when Initial Setup is available but the full Month-End Review page is still being built? → A: Open a minimal Month-end review screen showing the selected company and period. Uploads and transaction review come with the Month-End Review feature.
 
@@ -27,7 +28,7 @@ As a freelance accountant, I want to see which company and review month I am wor
 
 **Acceptance Scenarios**
 
-1. **Given** a newly initialized demo workspace with Initial Setup available, **when** I open Kino, **then** the workspace identifies the accountant and synthetic demo, selects Seng Hin Trading Sdn Bhd and November 2026, and opens a minimal Month-end review screen showing that company and period with zero transactions and zero supporting documents. The picker also lists Meranti Services Sdn Bhd and Bayu Retail Sdn Bhd. (FR-001, FR-002)
+1. **Given** a newly initialized demo workspace with Initial Setup available, **when** I sign in to Kino, **then** the workspace identifies the accountant and synthetic demo, selects Seng Hin Trading Sdn Bhd and November 2026, and opens a minimal Month-end review screen showing that company and period with zero transactions and zero supporting documents. The picker also lists Meranti Services Sdn Bhd and Bayu Retail Sdn Bhd. (FR-001, FR-002)
 2. **Given** an active company, **when** I open the sidebar company picker and type part of a company name, **then** matching entries show their initials and names, the active entry has a checkmark, and a query with zero matches shows a no-results message. (FR-003)
 3. **Given** the company picker is open, **when** I activate Manage companies, **then** Company setup opens and shows the current company and contact in an expanded panel. (FR-004)
 
@@ -88,6 +89,8 @@ As a freelance accountant, I want to switch companies and return to saved work s
 - **FR-012** — Demo profiles MUST be synthetic. Acceptance fixtures MUST be synthetic or appropriately redacted. Private client details and credentials MUST stay out of version control, logs and test fixtures.
 - **FR-013** — Kino MUST grant access to the MVP portal, its company profiles, all company-month records and their files to a single designated accountant account. Kino MUST deny access for signed-out visitors and every other account, including direct requests for records and files. Company contacts receive client requests by email through the accountant and have no portal account.
 
+- **FR-014** — Anyone with the URL can open the login page. Correct credentials establish an expiring Kino session. Incorrect credentials return generic feedback and repeated attempts are throttled. Logout revokes the session. Direct requests to protected pages lead to login and unauthenticated API calls return 401. Previously saved companies and selections remain available after the login change.
+
 ### Key Entities
 
 - **Company profile** — Stable company identity, company name and one primary contact with full name, optional email and optional phone.
@@ -99,13 +102,13 @@ As a freelance accountant, I want to switch companies and return to saved work s
 ### Measurable Outcomes
 
 - **SC-001** — At least 4 of 5 representative accountant walkthroughs add a company and reach its empty Month-end review landing screen without assistance within two minutes. This outcome is verifiable with Initial Setup alone.
-- **SC-002** — In a verification matrix of two companies across two periods, the designated accountant can retrieve all four distinct sets of records after switching, renaming a company and reopening from a second browser. Signed-out visitors and other accounts gain access to zero pages, records or files in the matrix.
+- **SC-002** — In a verification matrix of two companies across two periods, the designated accountant can retrieve all four distinct sets of records after switching, renaming a company and reopening from a second browser. Signed-out visitors and other accounts gain access to zero protected pages, records or files in the matrix.
 - **SC-003** — All four profile fields are available from a second browser after a confirmed save. Each invalid required-name or malformed-email case in the acceptance scenarios identifies the field and leaves the saved profile intact.
 - **SC-004** — A keyboard-only walkthrough completes four actions with visible focus throughout: find a company, switch company, open Company setup and save valid details. The active company is identifiable without colour.
 
 ## Assumptions
 
-- Initial Setup covers the accountant workspace and the Company setup page shown in the reference. The demo uses the Site's access controls for one designated accountant account. Custom sign-in screens, account provisioning and company-sharing management are outside this page's scope.
+- Initial Setup covers the accountant workspace and the Company setup page shown in the reference. Kino hosts its own public login form on ChatGPT Sites. The operator provisions one fixed credential pair. Self-registration and company sharing are outside the MVP.
 - [Month-End Review](../002-month-end-review/spec.md) extends the landing screen using the selected company, primary contact and period. It owns period selection, imports, transaction checks and review. Documents, the standalone Client request and client phone upload pages, Activity and the simplified collection schedule and reminders can receive their own page specs.
 - The [Kino constitution](../../.specify/memory/constitution.md) defines hosted persistence for the workspace. Access from a second device uses saved workspace data. Company deletion and a practice-wide dashboard are outside the setup scope.
 - The design's prefilled profiles and November selection provide a repeatable first-launch demo. Sample transactions and proof are loaded through a separate action in Month-end review.
