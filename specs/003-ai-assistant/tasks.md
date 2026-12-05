@@ -32,3 +32,5 @@ T07–T09 received independent review. All 52 unit tests, the Worker build, Type
 T10 and T11 received independent review. All 55 unit tests, the TypeScript check, the Worker build, five browser scenarios including live Inkling, and the separate compiled Worker check passed.
 
 - [ ] T12 — Format new chat answers consistently at the assistant response boundary, including local help and grounded model replies. Verify one greeting per message on follow-ups and retries, review summaries opening with findings, and client drafts retaining their wording. See the [chat scenarios](spec.md).
+- [ ] T13 — Archive the current conversation on evidence revisions using the [workspace contract](data-model.md). Verify sign-in continuity, scope separation, replacement IDs, retry safety and compatibility with existing saved conversations in workspace tests.
+- [ ] T14 — Show the scoped read-only archive under **Earlier evidence** in the chat panel, with historical privacy previews. Verify in Chromium that revisiting a workspace restores its earlier conversation and active evidence still drives reviews and links.

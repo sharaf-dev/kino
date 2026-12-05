@@ -19,6 +19,7 @@ Kino opens every new reply to Mei with one brief, friendly greeting, including f
 1. Mei opens the icon with a keyboard, mouse, or touch. The chat opens above the icon, identifies the selected company and month, and accepts a question in an empty workspace. Enter in the chat box submits one question. Shift+Enter inserts a new line. Completing a character using an input method keeps the text in the box. The Send question button is also available. Closing the chat returns focus to the icon.
 2. “What can you help me with?” explains how to import a statement, investigate flagged payments, and draft client questions. “Can you set up a meeting agenda?” gets a brief explanation that meeting planning is outside Kino’s scope and a suggestion for a supported task. Both replies work when the model service is unavailable.
 3. A question about another company or month directs Mei to the workspace selector. A financial question in an empty month explains which evidence she needs to add. An uploaded proof document can wait for its bank statement.
+4. When Mei signs back in, she can resume the conversation for the same company and month. New proof, a review decision or a replacement statement moves previous messages into a readable **Earlier evidence** section. Those messages belong to the original workspace and keep their original privacy previews. New answers and clickable evidence links use current records. Switching back restores that workspace’s conversation.
 
 ### Review a month and investigate a payment
 

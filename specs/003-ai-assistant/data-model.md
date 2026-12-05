@@ -1,5 +1,7 @@
 # Assistant workspace data
 
+The workspace snapshot exposes `messages` for the current evidence and `earlierMessages` for its read-only transcript from previous revisions, oldest first. Earlier entries preserve the message ID, role, mode, text and original privacy preview. Only current entries expose clickable transaction or document references. Existing workspaces start with an empty earlier transcript.
+
 - **Company** has a stable id, display name and synthetic contact profile.
 - **Selection** belongs to the designated accountant and identifies a company, calendar period and opaque selection token. Switching replaces the token even when later returning to the same workspace.
 - **Workspace** is unique per accountant, company and period. Its evidence revision changes on imports and review decisions. Its version changes on persisted state edits. The public snapshot contains checked rows, document metadata, user request items, proposal edits, chat messages, and activity. Keep references scoped to this workspace.
