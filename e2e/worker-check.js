@@ -30,12 +30,33 @@ test("compiled Worker persists an edited November proposal and serves an origina
     await expect(reply.getByRole("button", { name: /Soon Lee.*2026-11-17/ })).toBeVisible();
     await expect(reply.getByRole("button", { name: /Soon Lee.*2026-11-18/ })).toBeVisible();
     await reply.getByRole("button", { name: /Supplier invoice/ }).click();
-    await expect(page.getByRole("dialog")).toContainText("Supplier invoice");
-    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    const invoiceDetail = page.getByRole("dialog");
+    await expect(invoiceDetail).toContainText("Supplier invoice");
+    const invoiceHref = await invoiceDetail.getByRole("link", { name: "Open original" }).getAttribute("href");
+    const invoice = new URL(invoiceHref, worker.url);
+    const invoiceFile = await page.request.get(invoice.href, { headers: identity });
+    expect(invoiceFile.ok()).toBeTruthy();
+    expect(invoiceFile.headers()["content-type"]).toMatch(/^application\/pdf\b/);
+    expect((await invoiceFile.body()).subarray(0, 5).toString()).toBe("%PDF-");
+    expect((await page.request.get(invoice.href)).status()).toBe(401);
+    invoice.searchParams.set("period", "2026-10");
+    expect((await page.request.get(invoice.href, { headers: identity })).status()).toBe(404);
+    await invoiceDetail.getByRole("button", { name: "Close" }).click();
     expect(worker.providerCalls).toHaveLength(5);
-    expect(JSON.stringify(worker.providerCalls)).not.toMatch(/Soon Lee|Mr Tan/);
+
+    await chat.getByRole("textbox", { name: "Ask Kino" }).fill("What should I ask for the RM 2,400 Ah Seng Hardware payment?");
+    await chat.getByRole("button", { name: "Send question" }).click();
+    await expect(reply).toContainText("The quotation records a proposed purchase");
+    await expect(reply).toContainText("final invoice or receipt");
+    await expect(reply.getByRole("button", { name: /Ah Seng Hardware.*2026-11-22/ })).toBeVisible();
+    await reply.getByRole("button", { name: /Quotation.*QT-2400/ }).click();
+    await expect(page.getByRole("dialog")).toContainText("A quotation shows a proposed purchase.");
+    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    expect(worker.providerCalls).toHaveLength(8);
+    expect(JSON.stringify(worker.providerCalls)).not.toMatch(/Soon Lee|Ah Seng|Mr Tan/);
 
     const proposal = chat.locator("#assistant-proposal");
+    await expect(proposal.getByRole("textbox", { name: /Ah Seng Hardware/ })).toHaveValue(/final invoice or receipt.*RM 2,400/);
     const edited = "Please confirm which purchase was covered by the 17 November payment.";
     await proposal.getByRole("textbox", { name: /Soon Lee.*2026-11-17/ }).fill(edited);
     await proposal.locator(".assistant-draft-item").filter({ hasText: "2026-11-18" }).getByRole("checkbox", { name: "Remove question" }).check();

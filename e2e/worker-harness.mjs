@@ -40,14 +40,30 @@ export async function startWorker() {
       if (payload.text.format.name === "kino_chat_topic") return answer({ topic: "evidence" });
 
       const review = payload.input.some((item) => item.role === "user" && item.content.startsWith("Review the current month."));
+      const question = payload.input.findLast((item) => item.role === "user")?.content || "";
+      const aboutQuotation = /\b2,?400\b/.test(question);
       const name = review ? "list_open_exceptions" : "inspect_evidence";
       const callId = `browser-${name}`;
       const toolResult = payload.input.find((item) => item.type === "function_call_output" && item.call_id === callId);
       if (!toolResult) {
-        const argumentsObject = review ? {} : { transactionIds: [], documentIds: [], parties: [], dates: [], amounts: [1180] };
+        const argumentsObject = review ? {} : {
+          transactionIds: [], documentIds: [], parties: [], dates: [], amounts: [aboutQuotation ? 2400 : 1180],
+        };
         return completed([{ type: "function_call", call_id: callId, name, arguments: JSON.stringify(argumentsObject) }]);
       }
       const { summary, rows, documents } = JSON.parse(toolResult.output);
+      if (!review && aboutQuotation) {
+        const payment = rows.find((row) => Math.abs(row.amount) === 2400 && row.open && row.quotationIds.length > 0);
+        const quotation = documents.find((doc) => doc.type === "Quotation" && payment?.quotationIds.includes(doc.id));
+        assert.ok(payment && quotation, "The bank payment and matching quotation must come from the evidence tool.");
+        const question = `Please send the final invoice or receipt for the RM 2,400 payment to ${payment.party} on ${payment.date}.`;
+        return answer({
+          answer: `The quotation records a proposed purchase. ${question}`,
+          transactionIds: [payment.id],
+          documentIds: [quotation.id],
+          draftItems: [{ id: payment.id, text: question }],
+        });
+      }
       const drafts = review ? rows.filter((row) => row.open) : [];
       const duplicateRows = rows.filter((row) => row.flags.includes("Possible duplicate"));
       const duplicateParty = duplicateRows[0]?.party;
