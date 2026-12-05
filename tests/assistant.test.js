@@ -22,26 +22,74 @@ test("common help, meetings and other companies are answered locally without a k
   await assert.rejects(answerQuestion(snapshot, { ...command, companyId: "demo-b", question: "Help" }, {}), { status: 409 });
 });
 
-const complete = output => Response.json({ status: "completed", output });
-const message = value => ({ type: "message", role: "assistant", content: [{ type: "output_text", text: JSON.stringify(value) }] });
+const complete = value => completionContent(JSON.stringify(value));
+const nativeCall = ({ tool, arguments: args }, id = "call_lookup") => ({
+  id, type: "function", function: { name: tool, arguments: JSON.stringify(args) },
+});
+const toolReply = (...calls) => Response.json({ choices: [{
+  message: { role: "assistant", content: null, reasoning_content: "private internal reasoning", tool_calls: calls },
+  finish_reason: "tool_calls",
+}] });
+const lookupReply = value => toolReply(nativeCall(value));
+const completionContent = content => Response.json({
+  choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }],
+});
+const inspect = ids => ({
+  tool: "inspect_evidence",
+  arguments: { transactionIds: ids, documentIds: [], parties: [], dates: [], amounts: [] },
+});
 
 test("a grounded follow-up sends only masked context and returns the precise tool output", async (t) => {
   const sent = [];
   const mock = t.mock.method(globalThis, "fetch", async (_url, options) => {
     const payload = JSON.parse(options.body);
-    sent.push(payload.input);
-    if (sent.length === 1) return complete([message({ topic: "evidence" })]);
-    if (sent.length === 2) {
-      return complete([{ type: "function_call", call_id: "tool-1", name: "inspect_evidence", arguments: JSON.stringify({ transactionIds: ["t1"], documentIds: [], parties: [], dates: [], amounts: [] }) }]);
+    assert.equal(payload.stream, false);
+    assert.equal(options.headers.Accept, "application/json");
+    assert.deepEqual(payload.chat_template_kwargs, { enable_thinking: false });
+    if (sent.length === 0) {
+      assert.equal(payload.tools, undefined);
+      assert.equal(payload.temperature, 0.1);
+      assert.equal(payload.response_format.type, "json_schema");
+      assert.equal(payload.response_format.json_schema.name, "kino_chat_topic");
+      assert.equal(payload.response_format.json_schema.strict, true);
+      const topicSchema = payload.response_format.json_schema.schema;
+      assert.deepEqual(topicSchema.required, ["topic"]);
+      assert.equal(topicSchema.additionalProperties, false);
+      assert.ok(topicSchema.properties.topic.enum.includes("evidence"));
+    } else {
+      assert.deepEqual(payload.tools.map(tool => tool.function.name).sort(), [
+        "inspect_evidence", "list_open_exceptions", "workspace_summary",
+      ]);
+      assert.ok(payload.tools.every(tool => tool.function.strict === true));
+      assert.equal(payload.temperature, 0.1);
+      assert.equal(payload.tool_choice, sent.length === 1 ? "required" : "auto");
     }
-    return complete([message({ answer: "Party 1 needs proof.", transactionIds: ["t1"], documentIds: [], draftItems: [] })]);
+    assert.equal(payload.model, "nvidia/nemotron-3.5-lightning-30b-a3b");
+    assert.ok(payload.max_tokens > 0 && payload.max_tokens <= 8192);
+    assert.ok(payload.messages.every(message =>
+      ["system", "user", "assistant", "tool"].includes(message.role)));
+    sent.push(payload.messages);
+    if (sent.length === 1) return complete({ topic: "evidence" });
+    if (sent.length === 2) {
+      return lookupReply(inspect(["t1"]));
+    }
+    return complete({ answer: "Party 1 needs proof.", transactionIds: ["t1"], documentIds: [], draftItems: [] });
   });
-  const result = await ask("What about Synthetic Supplier and Private Name?", { OPENAI_API_KEY: "synthetic-test-key" });
+  const result = await ask("What about Synthetic Supplier and Private Name?", { NVIDIA_API_KEY: "synthetic-test-key" });
   assert.equal(mock.mock.callCount(), 3);
   assert.match(result.answer, /Synthetic Supplier/);
   assert.deepEqual(result.transactionIds, ["t1"]);
-  assert.deepEqual(result.privacy.turns, sent[1]);
-  assert.deepEqual(result.privacy.toolOutputs, sent[2].filter(input => input.type === "function_call_output"));
+  assert.deepEqual(result.privacy, {
+    local: false, provider: "NVIDIA NIM", model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+    requests: sent.map(messages => ({ messages })),
+  });
+  assert.deepEqual(sent[2].at(-2), { role: "assistant", content: null, tool_calls: [nativeCall(inspect(["t1"]))] });
+  assert.equal(sent[2].at(-1).role, "tool");
+  assert.equal(sent[2].at(-1).tool_call_id, "call_lookup");
+  assert.doesNotMatch(JSON.stringify(sent), /private internal reasoning/);
+  const lookup = JSON.parse(sent[2].at(-1).content);
+  assert.equal(lookup.tool, "inspect_evidence");
+  assert.equal(lookup.result.rows[0].id, "t1");
   assert.doesNotMatch(JSON.stringify(sent), /Synthetic Supplier|Private Name|INTERNAL REF/);
 });
 
@@ -49,7 +97,7 @@ test("rate limits retain a retry interval and keep provider error details privat
   t.mock.method(globalThis, "fetch", async () => new Response("private provider details", {
     status: 429, headers: { "Retry-After": "17" },
   }));
-  await assert.rejects(ask("What happened with the RM 1,180 payment?", { OPENAI_API_KEY: "synthetic-test-key" }), error =>
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" }), error =>
     error.status === 429 && error.retryAfterSeconds === 17 && !error.message.includes("private provider details"));
 });
 
@@ -59,21 +107,22 @@ test("provider redirects are rejected without resending credentials", async (t) 
     requests.push({ url, redirect: options.redirect, authorization: options.headers.Authorization });
     return new Response(null, { status: 302, headers: { Location: "https://example.test/redirect" } });
   });
-  await assert.rejects(ask("What happened with the RM 1,180 payment?", { OPENAI_API_KEY: "synthetic-test-key" }),
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" }),
     { status: 502, message: "The assistant service could not complete the request." });
   assert.deepEqual(requests, [{
-    url: "https://api.openai.com/v1/responses", redirect: "manual", authorization: "Bearer synthetic-test-key",
+    url: "https://integrate.api.nvidia.com/v1/chat/completions", redirect: "manual", authorization: "Bearer synthetic-test-key",
   }]);
 });
 
 test("citations require records actually read by a tool", async (t) => {
   const upstream = [
-    complete([message({ topic: "evidence" })]),
-    complete([{ type: "function_call", call_id: "summary", name: "workspace_summary", arguments: "{}" }]),
-    complete([message({ answer: "Needs proof.", transactionIds: ["t1"], documentIds: [], draftItems: [] })]),
+    complete({ topic: "evidence" }),
+    lookupReply({ tool: "workspace_summary", arguments: {} }),
+    complete({ answer: "Needs proof.", transactionIds: ["t1"], documentIds: [], draftItems: [] }),
+    complete({ answer: "Still unsupported.", transactionIds: ["t1"], documentIds: [], draftItems: [] }),
   ];
   t.mock.method(globalThis, "fetch", async () => upstream.shift());
-  await assert.rejects(ask("What happened with the RM 1,180 payment?", { OPENAI_API_KEY: "synthetic-test-key" }), { status: 502 });
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" }), { status: 502 });
 });
 
 test("review periods and natural evidence dates survive masking without leaking possessive names", async () => {
@@ -108,36 +157,45 @@ test("sample review grounds duplicate invoices and quotations, then preserves re
   const open = sample.rows.filter(row => row.open);
   const invoice = sample.rows.find(row => row.id === "t1").documents[0];
   const quotation = sample.docs.find(doc => doc.type === "Quotation");
-  const readExceptions = { type: "function_call", call_id: "exceptions", name: "list_open_exceptions", arguments: "{}" };
-  const readDuplicate = {
-    type: "function_call", call_id: "duplicate", name: "inspect_evidence",
-    arguments: JSON.stringify({ transactionIds: ["t2"], documentIds: [], parties: [], dates: [], amounts: [] }),
-  };
   const provider = [
-    complete([readExceptions]),
-    complete([message({
+    complete({
       answer: "38 statement rows, 48 documents and five open rows.",
       transactionIds: open.map(row => row.id), documentIds: [invoice.id, quotation.id],
       draftItems: open.map(row => ({ id: row.id, text: "Please clarify this payment." })),
-    })]),
-    complete([message({ topic: "evidence" })]),
-    complete([readDuplicate]),
-    complete([message({
+    }),
+    complete({ topic: "evidence" }),
+    lookupReply(inspect(["t2"])),
+    complete({
       answer: "The two RM 1,180 payments share one supplier invoice.",
       transactionIds: ["t2"], documentIds: [invoice.id],
       draftItems: [{ id: "t2", text: "Were these separate purchases? Please send the second invoice." }],
-    })]),
+    }),
   ];
   const wire = [];
   t.mock.method(globalThis, "fetch", async (_url, options) => {
     wire.push(JSON.parse(options.body));
     return provider.shift();
   });
-  const env = { OPENAI_API_KEY: "synthetic-test-key" };
+  const env = { NVIDIA_API_KEY: "synthetic-test-key" };
   const review = await answerQuestion(sample, { ...command, mode: "review" }, env);
   assert.deepEqual(review.draftItems.map(item => item.id), open.map(row => row.id));
-  assert.equal(wire[0].tool_choice.name, "list_open_exceptions");
-  const reviewEvidence = JSON.parse(review.privacy.toolOutputs[0].output);
+  assert.equal(wire[0].tools, undefined);
+  assert.equal(wire[0].messages.length, 2);
+  const reviewPrompt = wire[0].messages.at(-1).content;
+  assert.match(reviewPrompt, /Review the current month/);
+  const lookup = JSON.parse(reviewPrompt.split("\n").at(-1));
+  assert.equal(lookup.tool, "list_open_exceptions");
+  const reviewEvidence = lookup.result;
+  const format = wire[0].response_format;
+  assert.equal(format.type, "json_schema");
+  assert.equal(format.json_schema.name, "kino_review");
+  assert.equal(format.json_schema.strict, true);
+  const { draftItems, transactionIds, documentIds } = format.json_schema.schema.properties;
+  assert.deepEqual(draftItems.items.properties.id.enum, open.map(row => row.id));
+  assert.equal(draftItems.minItems, open.length);
+  assert.equal(draftItems.maxItems, open.length);
+  assert.deepEqual(transactionIds.items.enum, reviewEvidence.rows.map(row => row.id));
+  assert.deepEqual(documentIds.items.enum, reviewEvidence.documents.map(doc => doc.id));
   assert.deepEqual(
     [reviewEvidence.summary.totalRows, reviewEvidence.summary.totalDocuments, reviewEvidence.summary.openRows],
     [38, 48, 5],
@@ -153,10 +211,457 @@ test("sample review grounds duplicate invoices and quotations, then preserves re
     { role: "assistant", content: "Soon Lee Industrial’s two payments share one invoice.", transactionIds: ["t1", "t2"], documentIds: [invoice.id] },
   ];
   const followup = await answerQuestion(sample, { ...command, question: "What should I ask about those?" }, env);
-  assert.match(wire[3].input[0].content, /2026-11-17 and 2026-11-18/);
-  assert.match(wire[3].input[1].content, new RegExp("Evidence IDs: t1, t2, " + invoice.id));
+  assert.equal(wire[1].messages.length, 2);
+  assert.match(wire[1].messages[1].content, /what should i ask about those/i);
+  assert.match(wire[2].messages[1].content, /2026-11-17 and 2026-11-18/);
+  assert.match(wire[2].messages[2].content, new RegExp("Evidence IDs: t1, t2, " + invoice.id));
   assert.doesNotMatch(JSON.stringify(wire), /Soon Lee|Ah Seng|QT-2400/);
   assert.deepEqual(new Set(followup.transactionIds), new Set(["t1", "t2"]));
   assert.deepEqual(followup.documentIds, [invoice.id]);
   assert.equal(followup.draftItems[0].id, "t2");
+});
+
+test("a blank NVIDIA key stays unavailable even when an old credential is present", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("Unexpected login attempt");
+  });
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", {
+    NVIDIA_API_KEY: "  ", NOUS_API_KEY: "retired-test-key", OPENAI_API_KEY: "other-retired-test-key",
+  }), { status: 503, code: "provider_credentials" });
+  assert.equal(mock.mock.callCount(), 0);
+});
+
+test("free allocation exhaustion is distinct from rate limits", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("private billing details", { status: 402 }));
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" }), error =>
+    error.status === 503 && error.code === "provider_credits" && /free/i.test(error.message) &&
+    !error.message.includes("private billing details"));
+});
+
+test("reasoning wrappers are discarded with an allowlisted model override", async (t) => {
+  const requests = [];
+  const final = { answer: "Needs proof.", transactionIds: ["t1"], documentIds: [], draftItems: [] };
+  const replies = [
+    completionContent("<think>private internal reasoning</think>\n```json\n" + JSON.stringify({topic:"evidence"}) + "\n```"),
+    lookupReply(inspect(["t1"])),
+    complete(final),
+  ];
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    return replies.shift();
+  });
+  const result = await ask("What happened with the RM 1,180 payment?", {
+    NVIDIA_API_KEY: "synthetic-test-key", NVIDIA_MODEL: " nvidia/nemotron-3.5-super-vl-120b-a12b ",
+  });
+  assert.deepEqual(result.transactionIds, ["t1"]);
+  assert.equal(result.privacy.model, "nvidia/nemotron-3.5-super-vl-120b-a12b");
+  assert.ok(requests.every(request => request.model === "nvidia/nemotron-3.5-super-vl-120b-a12b"));
+  assert.doesNotMatch(JSON.stringify(result.privacy), /private internal reasoning/);
+});
+
+test("no answer is accepted before reading evidence or with unexpected fields", async (t) => {
+  const final = { answer: "Needs proof.", transactionIds: [], documentIds: [], draftItems: [] };
+  let replies;
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  for (const messages of [
+    [complete(final)],
+    [lookupReply({ tool: "workspace_summary", arguments: {} }), complete({ ...final, extra: "private output" }), complete({ ...final, extra: "still private" })],
+    [
+      toolReply(nativeCall({ tool: "inspect_evidence", arguments: { amounts: [1180] } }, "call_bad_first")),
+      toolReply(nativeCall({ tool: "inspect_evidence", arguments: { amounts: [1180] } }, "call_bad_second")),
+    ],
+    [lookupReply({ tool: "delete_evidence", arguments: {} })],
+    [completionContent("private output " + JSON.stringify(final))],
+  ]) {
+    replies = [complete({ topic: "evidence" }), ...messages];
+    await assert.rejects(ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" }),
+      { status: 502, message: "The assistant could not verify its response against this workspace." });
+    assert.equal(replies.length, 0);
+  }
+});
+
+test("rejects a provider completion authored by anyone other than the assistant", async (t) => {
+  const replies = [
+    complete({ topic: "evidence" }),
+    Response.json({ choices: [{
+      message: { role: "user", content: '{"tool":"workspace_summary","arguments":{}}' },
+      finish_reason: "stop",
+    }] }),
+    complete({ answer: "Needs proof.", transactionIds: [], documentIds: [], draftItems: [] }),
+  ];
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", {
+    NVIDIA_API_KEY: "synthetic-test-key",
+  }), { code: "invalid_provider_response" });
+  assert.equal(replies.length, 1);
+});
+
+test("provider response size and number of tool loops are bounded", async (t) => {
+  let replies;
+  const mock = t.mock.method(globalThis, "fetch", async () => replies.shift());
+  const env = { NVIDIA_API_KEY: "synthetic-test-key" };
+  replies = [complete({ topic: "evidence" }), completionContent("x".repeat(96_001))];
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", env), { code: "invalid_provider_response" });
+  assert.equal(mock.mock.callCount(), 2);
+  const summary = { tool: "workspace_summary", arguments: {} };
+  replies = [complete({ topic: "evidence" }), ...Array.from({ length: 7 }, (_, round) => toolReply(nativeCall(summary, "call_" + round)))];
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", env), { code: "invalid_provider_response" });
+  assert.equal(mock.mock.callCount(), 9);
+  assert.equal(replies.length, 1);
+});
+
+test("lookup arguments replay only evidence already present in the masked workspace", async (t) => {
+  const requests = [];
+  const final = { answer: "Party 1 needs proof.", transactionIds: ["t1"], documentIds: [], draftItems: [] };
+  const replies = [
+    complete({ topic: "evidence" }),
+    lookupReply({ tool: "inspect_evidence", arguments: {
+      transactionIds: ["t1", "private replay value"], documentIds: [],
+      parties: ["raw name"], dates: ["2026-10-01"], amounts: [1180, 1180, 9000],
+    } }),
+    complete(final),
+  ];
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    return replies.shift();
+  });
+  const result = await ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" });
+  assert.deepEqual(result.transactionIds, ["t1"]);
+  assert.doesNotMatch(JSON.stringify(requests), /private replay value|raw name|2026-10-01|9000/);
+  assert.deepEqual(JSON.parse(requests.at(-1).messages.at(-2).tool_calls[0].function.arguments), {
+    transactionIds: ["t1"], documentIds: [], parties: [], dates: [], amounts: [1180],
+  });
+});
+
+test("summary answers receive actual recorded totals without receiving transaction rows", async (t) => {
+  const requests = [];
+  const replies = [
+    complete({ topic: "evidence" }),
+    lookupReply({ tool: "workspace_summary", arguments: {} }),
+    complete({ answer: "This month paid out RM 1,180.", transactionIds: [], documentIds: [], draftItems: [] }),
+  ];
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    return replies.shift();
+  });
+  const result = await ask("How much did this company pay out in November?", { NVIDIA_API_KEY: "synthetic-test-key" });
+  const lookup = JSON.parse(requests.at(-1).messages.at(-1).content);
+  assert.equal(lookup.tool, "workspace_summary");
+  assert.equal(lookup.result.moneyOut, 1180);
+  assert.equal(lookup.result.moneyIn, 0);
+  assert.ok(!Object.hasOwn(lookup.result, "rows"));
+  assert.match(result.answer, /RM 1,180/);
+  assert.deepEqual(result.transactionIds, []);
+});
+
+test("accepts only stopped, non-refused NVIDIA completions", async (t) => {
+  const content = JSON.stringify({ topic: "review_help" });
+  let response;
+  t.mock.method(globalThis, "fetch", async () => response);
+  const askAboutKino = () => ask("How does Kino decide which payments need review?", {
+    NVIDIA_API_KEY: "synthetic-test-key",
+  });
+  for (const choice of [
+    { message: { role: "assistant", content }, finish_reason: "length" },
+    { message: { role: "assistant", content }, finish_reason: "content_filter" },
+    { message: { role: "assistant", content }, finish_reason: "tool_calls" },
+    { message: { role: "assistant", content } },
+    { message: { role: "assistant", content, refusal: "private refusal" }, finish_reason: "stop" },
+    { message: { role: "assistant", content, refusal: "" }, finish_reason: "stop" },
+  ]) {
+    response = Response.json({ choices: [choice] });
+    await assert.rejects(askAboutKino(), {
+      status: 502, message: "The assistant could not verify its response against this workspace.",
+    });
+  }
+  response = Response.json({ choices: [{
+    message: { role: "assistant", content, refusal: null }, finish_reason: "stop",
+  }] });
+  assert.match((await askAboutKino()).answer, /matches bank rows/);
+});
+
+const requestUuid = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
+const statusUrl = "https://api.nvcf.nvidia.com/v2/nvcf/exec/status/" + requestUuid;
+const pending = id => new Response(null, { status: 202, headers: { "NVCF-REQID": id, Location: "https://example.test/steal" } });
+
+test("an unknown NVIDIA model fails safely before dispatch", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async () => Response.error());
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", {
+    NVIDIA_API_KEY: "synthetic-test-key", NVIDIA_MODEL: "unknown-model",
+  }), { status: 503, code: "provider_model" });
+  assert.equal(mock.mock.callCount(), 0);
+});
+
+test("a UUID 202 response is polled with GET on the fixed NVIDIA status path", async (t) => {
+  const requests = [];
+  let accepted = pending(requestUuid);
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    requests.push({ url, method: options.method, redirect: options.redirect, authorization: options.headers.Authorization, body: options.body });
+    return options.method === "POST" ? accepted : complete({ topic: "review_help" });
+  });
+  for (const headerOrBody of [
+    pending(requestUuid),
+    Response.json({ requestId: requestUuid, url: "https://example.test/steal" }, { status: 202 }),
+  ]) {
+    accepted = headerOrBody;
+    const result = await ask("How does Kino decide which payments need review?", { NVIDIA_API_KEY: "synthetic-test-key" });
+    assert.match(result.answer, /matches bank rows/);
+    assert.equal(result.privacy.requests.length, 1);
+    assert.deepEqual(result.privacy.requests[0].messages, JSON.parse(requests.at(-2).body).messages);
+    assert.deepEqual(requests.at(-1), {
+      url: statusUrl, method: "GET", redirect: "manual", authorization: "Bearer synthetic-test-key", body: undefined,
+    });
+  }
+});
+
+test("invalid pending IDs never receive a poll and provider redirects cannot change the status path", async (t) => {
+  const requests = [];
+  let accepted = pending(requestUuid + "/../../../other");
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    requests.push(url);
+    return options.method === "POST" ? accepted : new Response(null, { status: 302, headers: { Location: "https://example.test/steal" } });
+  });
+  const env = { NVIDIA_API_KEY: "synthetic-test-key" };
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", env), { code: "invalid_provider_response" });
+  assert.equal(requests.length, 1);
+  accepted = pending(requestUuid);
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", env), { code: "provider_unavailable" });
+  assert.equal(requests.length, 3);
+  assert.equal(requests.at(-1), statusUrl);
+});
+
+test("pending NVIDIA requests stop after three status polls", async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    requests.push(options.method);
+    return pending(requestUuid);
+  });
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" }),
+    { status: 504, code: "provider_timeout" });
+  assert.deepEqual(requests, ["POST", "GET", "GET", "GET"]);
+});
+
+test("tool batches pair every accepted result to its matching call ID", async (t) => {
+  const requests = [];
+  const summary = nativeCall({ tool: "workspace_summary", arguments: {} }, "call_summary");
+  const inspectPayment = nativeCall(inspect(["t1"]), "call_evidence");
+  const replies = [complete({ topic: "evidence" }), toolReply(summary, inspectPayment),
+    complete({ answer: "Needs proof.", transactionIds: ["t1"], documentIds: [], draftItems: [] })];
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    return replies.shift();
+  });
+  await ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" });
+  const [assistant, ...results] = requests.at(-1).messages.slice(-3);
+  assert.deepEqual(assistant.tool_calls, [summary, inspectPayment]);
+  assert.deepEqual(results.map(result => [result.role, result.tool_call_id, JSON.parse(result.content).tool]), [
+    ["tool", "call_summary", "workspace_summary"],
+    ["tool", "call_evidence", "inspect_evidence"],
+  ]);
+});
+
+test("native call IDs must be unique and safe to send back within and across batches", async (t) => {
+  const call = nativeCall(inspect(["t1"]), "call_evidence");
+  const unsafe = { ...call, id: "raw name and account" };
+  let replies;
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  for (const tools of [[toolReply(unsafe)], [toolReply(call, call)], [toolReply(call), toolReply(call)]]) {
+    replies = [complete({ topic: "evidence" }), ...tools];
+    await assert.rejects(ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" }),
+      { status: 502, code: "invalid_provider_response" });
+    assert.equal(replies.length, 0);
+  }
+});
+
+test("citation expansion preserves earlier duplicate evidence without adding a later unrelated lookup", async (t) => {
+  const { sampleData, check } = await import("../design-reference/data.js");
+  const demo = sampleData();
+  const sample = { ...snapshot, rows: check(demo), docs: demo.docs };
+  const invoice = sample.rows.find(row => row.id === "t1").documents[0];
+  const replies = [
+    complete({ topic: "evidence" }),
+    toolReply(nativeCall(inspect(["t2"]), "call_first"), nativeCall(inspect(["t4"]), "call_second")),
+    complete({
+      answer: "The duplicate payment needs proof.",
+      transactionIds: ["t2"], documentIds: [],
+      draftItems: [{ id: "t2", text: "Were these separate purchases? Please send the second invoice." }],
+    }),
+  ];
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  const result = await answerQuestion(sample, { ...command, question: "What about the possible duplicate?" },
+    { NVIDIA_API_KEY: "synthetic-test-key" });
+  assert.deepEqual(result.transactionIds, ["t2", "t1"]);
+  assert.deepEqual(result.documentIds, [invoice.id]);
+});
+
+test("a known tool's invalid arguments get one corrective retry without replaying model values", async (t) => {
+  const requests = [];
+  const malformed = nativeCall({ tool: "list_open_exceptions", arguments: { party_aliases: "private invalid value" } }, "call_invalid");
+  const replies = [
+    complete({ topic: "evidence" }),
+    toolReply(malformed),
+    lookupReply({ tool: "inspect_evidence", arguments: { ...inspect([]).arguments, amounts: [1180] } }),
+    complete({ answer: "Needs proof.", transactionIds: ["t1"], documentIds: [], draftItems: [] }),
+  ];
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    return replies.shift();
+  });
+  const result = await ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" });
+  assert.deepEqual(result.transactionIds, ["t1"]);
+  assert.equal(requests.length, 4);
+  assert.match(requests[2].messages[0].content, /workspace_summary.*\{\}/);
+  assert.match(requests[2].messages[0].content, /list_open_exceptions.*\{\}/);
+  assert.match(requests[2].messages[0].content, /"amounts":\[125\.50\]/);
+  assert.match(requests[2].messages[0].content, /Retry using only the exact schemas/);
+  assert.deepEqual(requests[2].messages.slice(1), requests[1].messages.slice(1));
+  assert.deepEqual(result.privacy.requests.map(request => request.messages), requests.map(request => request.messages));
+  assert.doesNotMatch(JSON.stringify(requests), /call_invalid|party_aliases|private invalid value/);
+});
+
+test("an invalid argument alongside a prohibited tool does not trigger a retry", async (t) => {
+  const replies = [
+    complete({ topic: "evidence" }),
+    toolReply(nativeCall({ tool: "list_open_exceptions", arguments: { extra: "invalid" } }, "call_invalid"),
+      nativeCall({ tool: "delete_evidence", arguments: {} }, "call_prohibited")),
+    complete({ answer: "Never consumed.", transactionIds: [], documentIds: [], draftItems: [] }),
+  ];
+  const mock = t.mock.method(globalThis, "fetch", async () => replies.shift());
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" }),
+    { status: 502, code: "invalid_provider_response" });
+  assert.equal(mock.mock.callCount(), 2);
+});
+
+test("review corrects invalid draft IDs once using trusted rows and evidence only", async (t) => {
+  const { sampleData, check } = await import("../design-reference/data.js");
+  const demo = sampleData();
+  const sample = { ...snapshot, rows: check(demo), docs: demo.docs };
+  const openIds = sample.rows.filter(row => row.open).map(row => row.id);
+  const valid = {
+    answer: "38 statement rows, 48 documents and 5 open rows.", transactionIds: openIds, documentIds: [],
+    draftItems: openIds.map(id => ({ id, text: "Please clarify the payment." })),
+  };
+  const bad = {
+    ...valid, answer: "Rejected prose is private.",
+    draftItems: valid.draftItems.map((item, i) => ({ ...item, id: "draft" + (i + 1) })),
+  };
+  const requests = [];
+  let replies = [complete(bad), complete(valid)];
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    return replies.shift();
+  });
+  const review = () => answerQuestion(sample, { ...command, mode: "review" }, { NVIDIA_API_KEY: "synthetic-test-key" });
+  const result = await review();
+  assert.deepEqual(result.draftItems.map(item => item.id), openIds);
+  assert.equal(requests.length, 2);
+  const [first, second] = requests.map(request => request.messages[1].content);
+  assert.ok(first.includes("Draft IDs: " + JSON.stringify(openIds)));
+  assert.match(first, /draftItems\[\]\.id is the bank row ID/);
+  assert.match(first, /Allowed document IDs: \["d\d+/);
+  assert.match(second, /Use the exact bank row IDs/);
+  assert.equal(first.split("\n").at(-1), second.split("\n").at(-1));
+  assert.doesNotMatch(JSON.stringify(requests), /Rejected prose|draft1/);
+  assert.deepEqual(result.privacy.requests.map(request => request.messages), requests.map(request => request.messages));
+  replies = [complete(bad), complete(bad), complete(valid)];
+  await assert.rejects(review(), { code: "invalid_provider_response" });
+  assert.equal(replies.length, 1);
+});
+
+test("automatic review never retries a refused, truncated, or malformed completion", async (t) => {
+  const good = {
+    answer: "One row still needs proof.", transactionIds: ["t1"], documentIds: [],
+    draftItems: [{ id: "t1", text: "Please provide proof." }],
+  };
+  let replies;
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  for (const response of [
+    Response.json({choices:[{ finish_reason: "length", message: { role: "assistant", content: JSON.stringify(good) } }]}),
+    Response.json({choices:[{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(good), refusal: "private" } }]}),
+    completionContent('unfinished {"answer":"untrusted'),
+  ]) {
+    replies = [response, complete(good)];
+    await assert.rejects(answerQuestion(snapshot, { ...command, mode: "review" }, { NVIDIA_API_KEY: "synthetic-test-key" }),
+      { code: "invalid_provider_response" });
+    assert.equal(replies.length, 1);
+  }
+});
+
+test("review schema for an empty month constrains draft and reference arrays to empty", async (t) => {
+  let payload;
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    payload = JSON.parse(options.body);
+    return complete({ answer: "No open rows.", transactionIds: [], documentIds: [], draftItems: [] });
+  });
+  const result = await answerQuestion({ ...snapshot, rows: [] }, { ...command, mode: "review" }, {
+    NVIDIA_API_KEY: "synthetic-test-key",
+  });
+  assert.deepEqual(result.draftItems, []);
+  const { draftItems, transactionIds, documentIds } = payload.response_format.json_schema.schema.properties;
+  assert.equal(draftItems.maxItems, 0);
+  assert.equal(draftItems.minItems, 0);
+  assert.equal(transactionIds.maxItems, 0);
+  assert.equal(documentIds.maxItems, 0);
+});
+
+test("plain chat prose after two native lookups gets one strict final-only request without replay", async (t) => {
+  const { sampleData, check } = await import("../design-reference/data.js");
+  const demo = sampleData();
+  const sample = { ...snapshot, rows: check(demo), docs: demo.docs };
+  const invoice = sample.rows.find(row => row.id === "t1").documents[0];
+  const replies = [
+    complete({ topic: "evidence" }),
+    toolReply(nativeCall(inspect(["t2"]), "call_duplicate"), nativeCall(inspect(["t4"]), "call_other")),
+    completionContent("Rejected plain prose includes private content."),
+    complete({
+      answer: "One supplier invoice supports the two payments.",
+      transactionIds: ["t2"], documentIds: [invoice.id],
+      draftItems: [{ id: "t2", text: "Were these payments for separate purchases?" }],
+    }),
+  ];
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    return replies.shift();
+  });
+  const result = await answerQuestion(sample, { ...command, question: "What about the possible duplicate?" }, {
+    NVIDIA_API_KEY: "synthetic-test-key",
+  });
+  assert.deepEqual(result.transactionIds, ["t2", "t1"]);
+  assert.deepEqual(result.documentIds, [invoice.id]);
+  assert.equal(requests.length, 4);
+  const [regular, formatted] = requests.slice(-2);
+  assert.equal(formatted.tools, undefined);
+  assert.equal(formatted.tool_choice, undefined);
+  assert.equal(formatted.temperature, 0.1);
+  assert.deepEqual(formatted.messages.slice(1), regular.messages.slice(1));
+  assert.doesNotMatch(JSON.stringify(requests), /Rejected plain prose|private content/);
+  const format = formatted.response_format;
+  assert.equal(format.type, "json_schema");
+  assert.equal(format.json_schema.name, "kino_chat_answer");
+  assert.equal(format.json_schema.strict, true);
+  const { transactionIds, documentIds, draftItems } = format.json_schema.schema.properties;
+  assert.deepEqual(new Set(transactionIds.items.enum), new Set(["t1", "t2", "t4"]));
+  assert.ok(documentIds.items.enum.includes(invoice.id));
+  assert.ok(!draftItems.items.properties.id.enum.includes("t3"));
+  assert.deepEqual(result.privacy.requests.map(request => request.messages), requests.map(request => request.messages));
+});
+
+test("chat does not repair refused or truncated completions after a verified lookup", async (t) => {
+  let replies;
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  for (const choice of [
+    { message: { role: "assistant", content: "A refusal.", refusal: "private" }, finish_reason: "stop" },
+    { message: { role: "assistant", content: '{"answer":' }, finish_reason: "length" },
+  ]) {
+    replies = [
+      complete({ topic: "evidence" }),
+      lookupReply(inspect(["t1"])),
+      Response.json({ choices: [choice] }),
+      complete({ answer: "Never replayed.", transactionIds: ["t1"], documentIds: [], draftItems: [] }),
+    ];
+    await assert.rejects(ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" }),
+      { code: "invalid_provider_response" });
+    assert.equal(replies.length, 1);
+  }
 });
