@@ -2,9 +2,9 @@
 
 Use the shared [API contract](contracts/api.md) and [data model](data-model.md) for each task.
 
-- [ ] T01 — Runtime and access. Own package and Worker configuration, local start/build scripts, authorization, app layout/page, and thin API routes. Produce a Sites Worker, correctly deny other identities, and forward only authenticated same-origin operations. Verify with runtime tests and a local build.
-- [ ] T02 — Workspace, evidence and drafts. Own backend/workspace.js, supporting workspace modules, database schema/migrations, the shared reference checker, and workspace storage tests. Persist Company, Selection, Workspace, Run and Document under their authorized scope. Prove import, stale writes, retry, conditional draft application, and scoped original retrieval.
-- [ ] T03 — Grounded assistant. Own backend/assistant and provider tests. Consume the contract’s workspace snapshot, mask model input, supply three read-only tools, verify citations and return the actual privacy context. Prove scope help, meeting redirection, grounded follow-ups and provider failure.
-- [ ] T04 — Accountant interface. Own frontend React components and styles, plus browser verification. Integrate the floating assistant, workspace selection, confirmed imports, reference views, and human-controlled draft editor. Check keyboard/mobile behavior and the complete sample flow.
+- [x] T01 — Runtime and access. The Sites Worker builds from the Next.js routes. Runtime tests cover designated-account access, same-origin writes, and private error responses. The compiled Worker returned 401 to a signed-out caller, 403 to another identity and 200 to the designated synthetic accountant.
+- [x] T02 — Workspace, evidence and drafts. Scoped D1 and R2 tests cover imports, original retrieval, stale writes, retry, sign-off and draft preservation. A migration test covers existing workspaces. A 2.25 MB multilingual record verifies that draft writes remain usable across D1’s per-row limit.
+- [x] T03 — Grounded assistant. The November answer key exercises all four planted flags, both duplicate rows, their invoice, the related quotation and multi-turn citations. Provider tests cover masking, invalid references, quota errors and redirect handling.
+- [x] T04 — Accountant interface. Browser checks cover the floating launcher, imports, editable proposals, replacement statements, concurrent drafts, and selection changes. A separate browser suite exercises the compiled Worker and real local D1/R2 through the entire review and request flow with a simulated outbound provider.
 
-T01–T04 have disjoint source ownership after the contracts are defined. Integrate each reviewed task separately. Run final cross-task build, HTTP and browser checks before updating PR #1.
+Each task received independent review and its own implementation commit. The [acceptance walkthrough](quickstart.md) records the live-provider result separately.

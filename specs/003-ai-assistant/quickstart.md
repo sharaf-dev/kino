@@ -10,3 +10,9 @@ Follow the [root setup instructions](../../README.md) to run the application aga
 6. Upload synthetic statement and proof, retrieve the authorized original, and compare the refreshed checker results. Inspect the privacy preview and try provider failure and retry.
 
 Run the documented automated suites and Worker build. Live-model checks use a configured server-side key and synthetic data.
+
+## Verification on 5 December 2026
+
+The local Worker build, D1 migrations, unit tests and controlled browser checks passed. The compiled Worker browser test uses the actual UI, route handlers, local D1 and R2. It simulates the outbound OpenAI response so the November evidence, editable draft, reload, and authorized file checks can run without credentials. Run it with `npx playwright test --config e2e/worker.config.js` after `npm run build`.
+
+The live browser imported the synthetic CSV and reached OpenAI. The configured model returned HTTP 429 after its daily request allowance was exhausted. The browser showed **Retry review** and retained the imported rows. Its real-model review, follow-up and applied-draft walkthrough remains pending. The [README](../../README.md) gives the opt-in command to repeat it when capacity is available.

@@ -1,6 +1,6 @@
 # Kino AI assistant
 
-**Status** Draft
+**Status** Implemented on `ai-assistant`. The final live-provider walkthrough is pending model quota.
 
 **Branch** `ai-assistant`
 
