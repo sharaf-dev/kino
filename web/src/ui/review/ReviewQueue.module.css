@@ -275,6 +275,8 @@
   .viewRow, .categoryRow { flex-wrap: wrap; }
   .categoryRow { width: 100%; }
   .show > span, .field > span:first-child { min-width: 50px; }
+  .show { flex-direction: column; align-items: flex-start; max-width: 100%; }
+  .views { max-width: 100%; flex-wrap: wrap; }
   .viewRow .search { margin-left: 0; }
   .views button { padding-inline: 8px; }
 }
