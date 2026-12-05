@@ -3,7 +3,7 @@
   align-items: start;
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: 234px minmax(0, 1fr);
+  grid-template-columns: 226px minmax(0, 1fr);
   background: #f5f8f6;
   color: #162521;
   color-scheme: light;
@@ -13,13 +13,21 @@
 .header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.625rem;
-  min-height: 66px;
+  min-height: 56px;
   padding-inline: 34px;
   border-bottom: 1px solid #e0e8e3;
   background: #fff;
   color: #586963;
   font-size: 0.87rem;
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.625rem;
 }
 
 .header strong {
@@ -30,6 +38,26 @@
 .divider {
   color: #768b80;
 }
+
+.demoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: .4rem;
+  min-height: 34px;
+  border: 1px solid #d4dfd8;
+  border-radius: 7px;
+  padding: 6px 11px;
+  background: #fff;
+  color: #20382e;
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.demoButton:hover { background: #edf5f0; }
+.demoButton:focus-visible { outline: 2px solid #196647; outline-offset: 3px; }
 
 .content {
   max-width: 1450px;

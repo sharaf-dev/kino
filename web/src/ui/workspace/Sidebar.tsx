@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, ChevronDown, LogOut, Settings } from "lucide-react";
+import { Check, ChevronDown, Clock, FileText, LayoutGrid, LogOut, MessageSquare, Settings } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import type { SidebarProps, WorkspacePath } from "../../workspace/contract";
@@ -9,9 +9,12 @@ import styles from "./Sidebar.module.css";
 const companyLabelId = "kino-active-company-label";
 
 const navigation = [
-  { path: "/month-end-review", label: "Month-end review", Icon: CalendarDays },
+  { path: "/month-end-review", label: "Month-end review", Icon: LayoutGrid },
+  { path: null, label: "Documents", Icon: FileText },
+  { path: null, label: "Client request", Icon: MessageSquare },
+  { path: null, label: "Activity", Icon: Clock },
   { path: "/company-setup", label: "Company setup", Icon: Settings },
-] satisfies Array<{ path: WorkspacePath; label: string; Icon: typeof Settings }>;
+] satisfies Array<{ path: WorkspacePath | null; label: string; Icon: typeof Settings }>;
 
 function initials(name: string, words: number): string {
   return name.trim().split(/\s+/).slice(0, words)
@@ -88,7 +91,7 @@ export function Sidebar({ snapshot, currentPath, select }: SidebarProps) {
             <strong id={companyLabelId}>{active?.name ?? "Choose a company"}</strong>
             <small>Client workspace</small>
           </span>
-          <ChevronDown aria-hidden="true" size={16} />
+          <ChevronDown aria-hidden="true" size={14} />
         </button>
         {open && (
           <div className={styles.popover} id={pickerId}>
@@ -132,28 +135,33 @@ export function Sidebar({ snapshot, currentPath, select }: SidebarProps) {
         )}
       </div>
       <nav aria-label="Workspace" className={styles.navigation}>
-        {navigation.map(({ path, label, Icon }) => (
-          <Link aria-current={currentPath === path ? "page" : undefined} href={path} key={path}>
+        <p className={styles.navLabel}>Workspace</p>
+        {navigation.map(({ path, label, Icon }) => path ? (
+          <Link aria-current={currentPath === path ? "page" : undefined} href={path} key={label}>
             <Icon aria-hidden="true" size={18} />
             {label}
           </Link>
+        ) : (
+          <button disabled key={label} type="button">
+            <Icon aria-hidden="true" size={18} />
+            {label}
+          </button>
         ))}
       </nav>
       <div className={styles.footer}>
         <p className={styles.demo}>Synthetic demo data</p>
         <div className={styles.identity}>
           <span aria-hidden="true" className={styles.avatar}>{initials(snapshot.accountant.displayName, 1)}</span>
-          <span>
+          <span className={styles.accountName}>
             <strong>{snapshot.accountant.displayName}</strong>
             <small>Accountant</small>
           </span>
+          <form action="/api/auth/logout" method="post">
+            <button aria-label="Sign out" title="Sign out" className={styles.logout} type="submit">
+              <LogOut aria-hidden="true" size={16} />
+            </button>
+          </form>
         </div>
-        <form action="/api/auth/logout" method="post">
-          <button className={styles.logout} type="submit">
-            <LogOut aria-hidden="true" size={16} />
-            Sign out
-          </button>
-        </form>
       </div>
     </aside>
   );
