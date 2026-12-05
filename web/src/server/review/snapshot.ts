@@ -156,6 +156,12 @@ function prepareJobs(db: D1Database, scope: StoredReviewScope) {
         AND f.file_version_id = j.file_version_id
       WHERE j.owner_id = ? AND j.company_id = ? AND j.period = ? AND (
         (${currentReviewJobInput})
+        OR (j.status = 'failed' AND j.kind = 'parse' AND j.input_generation IS m.statement_generation
+          AND EXISTS (
+            SELECT 1 FROM review_upload_operations AS o
+            WHERE o.owner_id = j.owner_id AND o.company_id = j.company_id AND o.period = j.period
+              AND o.staged_object_id = j.file_version_id AND o.kind = 'statement' AND o.state = 'failed'
+          ))
         OR (j.status = 'completed' AND (
           (j.kind = 'extract' AND f.current = 1 AND f.storage = 'available')
           OR (j.kind = 'parse' AND j.file_version_id = m.statement_file_version_id)
