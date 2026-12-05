@@ -1,0 +1,75 @@
+import { expect, test } from "@playwright/test";
+import { accountant, startWorker } from "./worker-harness.mjs";
+
+test("compiled Worker persists an edited November proposal and serves an original from R2", async ({ page }) => {
+  const worker = await startWorker();
+  const identity = { "oai-authenticated-user-id": accountant, "oai-authenticated-user-email": "fixture@kino.test" };
+  try {
+    await page.route("**/*", (route) => {
+      if (new URL(route.request().url()).origin !== worker.url.origin) return route.abort();
+      return route.continue({ headers: { ...route.request().headers(), ...identity } });
+    });
+    const workspace = new URL("/api/workspace", worker.url);
+    expect((await page.request.get(workspace.href)).status()).toBe(401);
+    await page.goto(worker.url.href);
+    await page.getByRole("button", { name: "Try sample month" }).click();
+
+    const chat = page.getByRole("complementary", { name: "Kino assistant" });
+    const log = chat.getByRole("log");
+    await expect(log).toContainText("38 transactions, 48 documents, 5 open rows");
+    await expect(log).toContainText("Possible duplicate");
+    await expect(log).toContainText("Unsigned voucher");
+    await expect(log).toContainText("Unusually large");
+    await expect(log).toContainText("Amount mismatch");
+    await expect(page.getByRole("button", { name: "Needs attention (5)", exact: true })).toBeVisible();
+
+    await chat.getByRole("textbox", { name: "Ask Kino" }).fill("What should I ask about Soon Lee's two RM 1,180 payments?");
+    await chat.getByRole("button", { name: "Send question" }).click();
+    const reply = log.getByRole("article").last();
+    await expect(reply).toContainText("Were these separate purchases?");
+    await expect(reply.getByRole("button", { name: /Soon Lee.*2026-11-17/ })).toBeVisible();
+    await expect(reply.getByRole("button", { name: /Soon Lee.*2026-11-18/ })).toBeVisible();
+    await reply.getByRole("button", { name: /Supplier invoice/ }).click();
+    await expect(page.getByRole("dialog")).toContainText("Supplier invoice");
+    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    expect(worker.providerCalls).toHaveLength(5);
+    expect(JSON.stringify(worker.providerCalls)).not.toMatch(/Soon Lee|Mr Tan/);
+
+    const proposal = chat.locator("#assistant-proposal");
+    const edited = "Please confirm which purchase was covered by the 17 November payment.";
+    await proposal.getByRole("textbox", { name: /Soon Lee.*2026-11-17/ }).fill(edited);
+    await proposal.locator(".assistant-draft-item").filter({ hasText: "2026-11-18" }).getByRole("checkbox", { name: "Remove question" }).check();
+    await proposal.getByRole("button", { name: "Use draft" }).click();
+    const editor = page.getByRole("dialog", { name: "Client request" });
+    await expect(editor.getByRole("textbox", { name: /Soon Lee.*2026-11-17/ })).toHaveValue(edited);
+    const savedResponse = await page.request.get(workspace.href, { headers: identity });
+    expect(savedResponse.ok()).toBeTruthy();
+    const saved = await savedResponse.json();
+    expect(saved.items).toMatchObject({ t1: edited, t2: "" });
+    expect(saved.activity.filter((item) => item.event === "Assistant draft applied")).toHaveLength(1);
+    await page.reload();
+    await page.getByRole("button", { name: "Draft client request", exact: true }).click();
+    await expect(editor.getByRole("textbox", { name: /Soon Lee.*2026-11-17/ })).toHaveValue(edited);
+    await expect(editor.getByRole("textbox", { name: /Soon Lee.*2026-11-18/ })).toHaveCount(0);
+    await editor.getByRole("button", { name: "Close" }).click();
+
+    await page.getByRole("button", { name: "Documents", exact: true }).click();
+    await page.getByRole("button", { name: "Upload proof" }).click();
+    const original = "%PDF-1.4\n%%EOF\n";
+    await page.getByLabel("PDF, JPEG or PNG supporting file").setInputFiles({
+      name: "fixture.pdf", mimeType: "application/pdf", buffer: Buffer.from(original),
+    });
+    await page.getByRole("dialog").getByRole("button", { name: "Upload proof" }).click();
+    const uploaded = page.getByRole("row").filter({ hasText: "fixture.pdf" });
+    await expect(uploaded).toContainText("Needs attention");
+    const href = await uploaded.getByRole("link", { name: "Open original" }).getAttribute("href");
+    const proof = new URL(href, worker.url);
+    const storedFile = await page.request.get(proof.href, { headers: identity });
+    expect(storedFile.ok()).toBeTruthy();
+    expect(await storedFile.text()).toBe(original);
+    expect((await page.request.get(proof.href)).status()).toBe(401);
+    await expect(chat.getByRole("log")).toContainText("38 transactions, 49 documents, 5 open rows");
+  } finally {
+    await worker.stop();
+  }
+});
