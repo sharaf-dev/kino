@@ -462,3 +462,16 @@ test("explicit Nemotron keeps its one-minute workspace lease", async (t) => {
   }), 409);
   assert.deepEqual((await read(env)).messages, []);
 });
+
+test("a full-length chat answer saves and replays with its greeting within the existing body limit", async () => {
+  const env = setup();
+  const initial = await read(env);
+  const query = { mode: "chat", question: "What needs proof?", requestId: "chat-max" };
+  const answer = "Hi! " + "e".repeat(3999) + ".";
+  const first = await run(env, initial, query, () => result([], { answer }));
+  assert.equal(first.messages.at(-1).content, answer);
+  const replay = await run(env, initial, query, () => assert.fail("replay reran"));
+  assert.deepEqual(replay.messages, first.messages);
+  await reject(run(env, initial, { ...query, requestId: "chat-too-long" }, () => result([], { answer: answer + "x" })), 502);
+  await reject(run(env, initial, { mode: "review", requestId: "review" }, () => result([], { answer })), 502);
+});

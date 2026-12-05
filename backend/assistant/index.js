@@ -1,10 +1,19 @@
 import { buildMaskedContext } from "./context.js";
-import { localGuidance, guidanceFor } from "./guidance.js";
+import { chatGreetingPrefix, localGuidance, guidanceFor } from "./guidance.js";
 import { AssistantProviderError, nvidiaModel, runAssistant } from "./provider.js";
 import { sampleCompany, samplePeriod } from "../workspace/store.js";
 
 const turnLimit = 8;
 const maximumQuestionLength = 2_000;
+const leadingGreeting = /^(?:hi|hey|hello|greetings|good (?:morning|afternoon|evening|day))(?:[ \t]+again)?(?:[ \t]+(?:there|mei)|,[ \t]*mei)?(?:[ \t]*[!.,:\u2013\u2014]+|\r?\n|$)/i;
+
+function withChatGreeting(answer) {
+  let body = answer.trimStart();
+  while (body && leadingGreeting.test(body)) {
+    body = body.replace(leadingGreeting, "").trimStart();
+  }
+  return body ? chatGreetingPrefix + body : chatGreetingPrefix.trimEnd();
+}
 
 export async function answerQuestion(snapshot, command, env, signal) {
   const { mode, question } = command;
@@ -47,7 +56,7 @@ export async function answerQuestion(snapshot, command, env, signal) {
       : null
   );
   if (local) {
-    return { answer: display(local.answer), transactionIds: [], documentIds: [], draftItems: [], privacy: { local: true } };
+    return { answer: display(withChatGreeting(local.answer)), transactionIds: [], documentIds: [], draftItems: [], privacy: { local: true } };
   }
 
   const apiKey = env.NVIDIA_API_KEY?.trim();
@@ -63,7 +72,7 @@ export async function answerQuestion(snapshot, command, env, signal) {
     },
   });
   return {
-    answer: display(result.answer),
+    answer: display(mode === "chat" ? withChatGreeting(result.answer) : result.answer),
     transactionIds: result.transactionIds,
     documentIds: result.documentIds,
     draftItems: result.draftItems.map(item => ({ id: item.id, text: display(item.text) })),

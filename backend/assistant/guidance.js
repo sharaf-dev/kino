@@ -1,3 +1,5 @@
+export const chatGreetingPrefix = "Hi! ";
+
 // Only the topic crosses this boundary. Guidance cannot introduce model-written financial facts or drafts.
 const topics = {
   capabilities: 'Greetings, what Kino can do, or an unclear question that needs examples.',
@@ -49,7 +51,7 @@ function guidanceFor(topic, workspace, question, contextUsed='question') {
   let answer;
   switch (topic) {
     case 'capabilities':
-      answer = (/^(?:hi|hey|hello)\b/i.test(question) ? 'Hi! ' : '') + capabilities + ' ' + nextStep;
+      answer = capabilities + ' ' + nextStep;
       break;
     case 'imports': {
       const proofUpload = 'On Month-end review, choose Upload files, then Supporting files / proof.';

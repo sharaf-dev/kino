@@ -14,11 +14,11 @@ const ask = (question, env = {}) => answerQuestion(snapshot, { ...command, quest
 
 test("common help, meetings and other companies are answered locally without a key", async () => {
   const help = await ask("What can you do?");
-  assert.match(help.answer, /flagged payments/i);
+  assert.match(help.answer, /^Hi! I can help you review flagged payments/i);
   assert.match(help.answer, /questions for your client/i);
   assert.deepEqual(help.privacy, { local: true });
   const meeting = await ask("Can you set up a meeting agenda?");
-  assert.match(meeting.answer, /can.t plan meetings/i);
+  assert.match(meeting.answer, /^Hi! I can.t plan meetings/i);
   assert.match(meeting.answer, /client question.*flagged payment/i);
   assert.deepEqual(meeting.privacy, { local: true });
   assert.deepEqual(meeting.draftItems, []);
@@ -188,7 +188,9 @@ test("sample review grounds duplicate invoices and quotations, then preserves re
   });
   const env = { NVIDIA_API_KEY: "synthetic-test-key" };
   const review = await answerQuestion(sample, { ...command, mode: "review" }, env);
-  assert.deepEqual(review.draftItems.map(item => item.id), open.map(row => row.id));
+  assert.equal(review.answer, "38 statement rows, 48 documents and five open rows.");
+  assert.deepEqual(review.draftItems,
+    open.map(row => ({ id: row.id, text: "Please clarify this payment." })));
   assert.equal(wire[0].tools, undefined);
   assert.equal(wire[0].messages.length, 2);
   const reviewPrompt = wire[0].messages.at(-1).content;
@@ -732,7 +734,7 @@ test("local greetings and help offer a next step for the records already in the 
   const proofFirst = await answerQuestion({ ...empty, docs }, { ...command, question: "What can you help me with?" }, {});
   assert.match(proofFirst.answer, /supporting files.*already/i);
   assert.match(proofFirst.answer, /Upload files, then Bank statement/);
-  assert.doesNotMatch(proofFirst.answer, /^Hi!/);
+  assert.match(proofFirst.answer, /^Hi! I can help/i);
   assert.deepEqual(proofFirst.privacy, { local: true });
 
   const meeting = await answerQuestion(empty, { ...command, question: "Draft a meeting agenda" }, {});
@@ -772,4 +774,42 @@ test("approved month guidance distinguishes locked imports from supporting proof
 
   topic = "client_requests";
   assert.match((await askInMonth("How do I review the client request?")).answer, /View client request/);
+});
+
+test("a grounded follow-up opens with one greeting and preserves its facts and draft wording on retry", async (t) => {
+  const sample = { ...snapshot, messages: [
+    { role: "user", content: "What about the RM 1,180 payment?" },
+    { role: "assistant", content: "Hi! The payment needs proof.", transactionIds: ["t1"] },
+  ] };
+  const body = "Party 1's RM 1,180 payment has no linked proof.\nCould you check whether a receipt is available?";
+  const draftItems = [{ id: "t1", text: "Could you send the receipt for the RM 1,180 payment?" }];
+  let replies;
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  const followUp = { ...command, question: "What should I ask about that payment?" };
+  const env = { NVIDIA_API_KEY: "synthetic-test-key" };
+  for (const prefix of ["", "Hello there! Hi!\n", "Hello, Mei!\nHi! ", "Hi again! ", "Hello again, Mei!\nHi again! "]) {
+    replies = [
+      complete({ topic: "evidence" }),
+      lookupReply(inspect(["t1"])),
+      complete({ answer: prefix + body, transactionIds: ["t1"], documentIds: [], draftItems }),
+    ];
+    const result = await answerQuestion(sample, followUp, env);
+    assert.equal(result.answer, "Hi! " + body.replace("Party 1", "Synthetic Supplier"));
+    assert.deepEqual(result.draftItems, draftItems);
+    assert.deepEqual(result.transactionIds, ["t1"]);
+    assert.match(result.privacy.requests[1].messages[2].content, /Evidence IDs: t1/);
+    assert.equal(replies.length, 0);
+  }
+});
+
+test("greeting formatting preserves payment prose that happens to begin with a name", async (t) => {
+  const body = "Hello Trading is listed on the receipt.";
+  const replies = [
+    complete({ topic: "evidence" }),
+    lookupReply(inspect(["t1"])),
+    complete({ answer: body, transactionIds: ["t1"], documentIds: [], draftItems: [] }),
+  ];
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  const result = await ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" });
+  assert.equal(result.answer, "Hi! " + body);
 });

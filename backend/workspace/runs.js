@@ -1,3 +1,4 @@
+import { chatGreetingPrefix } from "../assistant/guidance.js";
 import { workspaceRunLeaseMs } from "../assistant/models.js";
 import { check } from "../../design-reference/data.js";
 import {
@@ -53,7 +54,10 @@ function extendProposal(data, draftItems, rows) {
 }
 
 function recordAnswer(data, command, result) {
-  if (!validText(result?.answer) || !result.answer.trim()) {
+  const answer = result?.answer;
+  const body = command.mode === "chat" && typeof answer === "string" && answer.startsWith(chatGreetingPrefix)
+    ? answer.slice(chatGreetingPrefix.length) : answer;
+  if (!validText(body) || !answer.trim()) {
     throw new WorkspaceError(502, "The assistant returned an incomplete answer. Try again.");
   }
   const rows = check(data);
@@ -67,7 +71,7 @@ function recordAnswer(data, command, result) {
   data.messages.push({
     id: uuid(),
     role: "assistant",
-    content: result.answer,
+    content: answer,
     mode: command.mode,
     transactionIds: verifyReferences(result.transactionIds, rows),
     documentIds: verifyReferences(result.documentIds, data.docs),
