@@ -38,7 +38,7 @@ The MVP MUST use only synthetic company records, statements, and supporting
 documents. Synthetic MVP inputs may be sent to AI models without masking.
 Any future feature that processes real records MUST mask personal names and all
 but the last four digits of bank account numbers before sending text, document
-pages, or images to an AI model. OpenAI API calls MUST run on the backend, with
+pages, or images to an AI model. Inference API calls MUST run on the backend, with
 API keys stored as server-side secrets.
 
 ## Project Constraints
@@ -65,11 +65,10 @@ MUST explain its reason and update the affected project guidance.
   data with a server-validated session for its single fixed account. Preserve
   the existing D1 owner key across the migration from Site identity. [Sites data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections)
 
-### OpenAI Services
+### Model services
 
 - Use the Responses API with Structured Outputs for OCR and field extraction
-  from PDFs and images, and for editable client-request drafts grounded in
-  recorded exceptions. Kino MUST validate extracted values and route unreadable
+  from PDFs and images. Kino MUST validate extracted values and route unreadable
   or ambiguous evidence to Needs attention. [File inputs](https://developers.openai.com/api/docs/guides/file-inputs) · [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
 - The Decisions API MAY classify documents, score readability, and help rank
   ambiguous payee matches. Its results are inputs to the review workflow. Kino
@@ -80,10 +79,13 @@ MUST explain its reason and update the affected project guidance.
   it needs to continue after the upload request returns. Use the Batch API for
   offline evaluations or historical backfills. Live review processing MUST meet
   the feature's response-time target. [Background mode](https://developers.openai.com/api/docs/guides/background) · [Webhooks](https://developers.openai.com/api/docs/guides/webhooks) · [Batch API](https://developers.openai.com/api/docs/guides/batch)
-- When a review assistant is in scope, function calling MAY give it read-only
-  access to authorized transactions and evidence. File Search MAY retrieve
-  relevant guidance from approved accounting handbooks and client document
-  checklists. [Function calling](https://developers.openai.com/api/docs/guides/function-calling) · [File Search](https://developers.openai.com/api/docs/guides/tools-file-search)
+- The month-end assistant MUST use the selected NVIDIA free developer endpoint for model-backed chat, reviews,
+  and drafts. Its tools may read authorized transactions and evidence. Kino
+  MUST validate model-selected tools, citations, and editable request items
+  against the current workspace. Store the NVIDIA credential on the server.
+  [NVIDIA developer endpoints](https://docs.api.nvidia.com/nim/docs/product)
+- File Search MAY retrieve guidance from approved accounting handbooks and client
+  document checklists. [File Search](https://developers.openai.com/api/docs/guides/tools-file-search)
 
 ## Development Workflow
 
@@ -138,4 +140,9 @@ version for wording corrections and clarifications that preserve meaning. Record
 the amendment date when the constitution changes and retain the original
 ratification date.
 
-**Version**: 6.0.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-05
+The 6.1 amendment incorporates NVIDIA-backed assistant chat into the authenticated
+month-end application. Configure `NVIDIA_API_KEY` on its Worker and apply the
+additive chat migration to the existing review database. The document reader
+continues to use its configured extraction service.
+
+**Version**: 6.1.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-05

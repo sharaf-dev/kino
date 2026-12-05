@@ -6,7 +6,7 @@ const scoped = "owner_id = ?1 AND company_id = ?2 AND period = ?3";
 // Remove children before their parents. Keep the month row and monotonically increasing revision
 // so a request made before the reset cannot publish against a newly empty month.
 const reviewTables = [
-  "review_draft_items", "review_drafts", "review_client_responses", "review_decisions",
+  "review_assistant_runs", "review_draft_items", "review_drafts", "review_client_responses", "review_decisions",
   "review_warnings", "review_evidence_candidates", "review_evidence_allocations", "review_bank_lines",
   "review_check_jobs", "review_sign_offs", "review_upload_operations", "review_proof_readings",
   "review_statement_generations", "review_file_versions",

@@ -7,6 +7,7 @@ type Context = { params: Promise<{ companyId: string; period: string }> };
 const requestBody = z.object({
   expectedRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   items: z.array(z.object({ lineId: z.string().min(1), question: z.string() }).strict()),
+  assistantLineIds: z.array(z.string().min(1).max(160)).optional(),
 }).strict();
 
 export async function GET(request: Request, { params }: Context) {

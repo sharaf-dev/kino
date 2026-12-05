@@ -24,6 +24,7 @@ const localBindingConfig = {
           binding: d1,
           database_name: "site-creator-d1",
           database_id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+          migrations_dir: "../../drizzle",
         },
       ]
     : [],
@@ -51,6 +52,9 @@ export default defineConfig(async ({ command }) => {
       ...(isCodexSeatbeltSandbox
         ? { watch: { useFsEvents: false, usePolling: true } }
         : {}),
+      fs: {
+        deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", ".dev.vars*", "**/.wrangler/**", "**/.sites-runtime/**"],
+      },
     },
     plugins: [
       vinext(),
@@ -59,6 +63,7 @@ export default defineConfig(async ({ command }) => {
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
+        ...(process.env.KINO_WEB_LOCAL_STATE ? { persistState: { path: process.env.KINO_WEB_LOCAL_STATE } } : {}),
         config: {
           ...localBindingConfig,
           ...(command === "serve"

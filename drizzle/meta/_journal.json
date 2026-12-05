@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796451302954,
+      "tag": "0000_workspace",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796451705659,
+      "tag": "0001_workspace_state_chunks",
+      "breakpoints": true
+    }
+  ]
+}

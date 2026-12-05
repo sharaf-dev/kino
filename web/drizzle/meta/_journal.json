@@ -29,6 +29,13 @@
       "when": 1796458472208,
       "tag": "0003_review_cleanups",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796465390119,
+      "tag": "0004_review_assistant",
+      "breakpoints": true
     }
   ]
 }

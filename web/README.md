@@ -66,12 +66,16 @@ Configure these Worker environment settings for model-assisted review:
 
 | Setting | Configuration |
 | --- | --- |
+| `NVIDIA_API_KEY` | Server-only credential used by the floating review assistant. |
+| `NVIDIA_MODEL` | Optional assistant model override. The default is `thinkingmachines/inkling-2-small`. |
 | `OPENAI_API_KEY` | Server-only OpenAI API credential. Follow the Sites skill's approved OpenAI Developers credential workflow and mark the value as a secret in the existing Site's environment settings. |
 | `KINO_REVIEW_MODEL` | Set to `gpt-5.4-mini-2026-03-17`, a pinned snapshot that supports image inputs and Structured Outputs in the Responses API. [Model reference](https://developers.openai.com/api/docs/models/gpt-5.4-mini) |
 
 Hosted settings take effect on the next deployment. For local Worker previews, use the ignored `web/.dev.vars` file. Keep the credential out of the hosting manifest, browser code, logs and verification output. Record only whether the model settings are present when checking the hosted configuration.
 
 ## Local D1 migrations
+
+From the repository root, `npm run db:migrate` applies pending web migrations to the local D1 store. Root `npm start` includes this step and serves the authenticated review on loopback. Use the web application's ignored `.dev.vars` for local credentials. The [root guide](../README.md) includes setup and assistant browser checks.
 
 For a D1-backed local preview, generate SQL with `npm run db:generate`. Build once through the Sites skill's build entrypoint (or `npm run build` for standalone use) to generate `dist/server/wrangler.json`, rebuilding if bindings change. From the project root, apply each pending migration in order:
 

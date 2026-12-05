@@ -1,45 +1,37 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import type { ReviewDraft } from "../../review/contract";
-import type { ReviewToolsProps } from "./ReviewTools";
-import { errorMessage } from "./client";
+import type { AssistantDraftItem } from "../../review/assistant";
+import type { DraftItem, ReviewDraft, ReviewRow, ReviewSnapshot } from "../../review/contract";
 import styles from "./RequestAction.module.css";
-import { RequestDrawer } from "./RequestDrawer";
 
-export function RequestAction({ snapshot, client, onRevisionChange }: ReviewToolsProps) {
-  const [draft, setDraft] = useState<ReviewDraft | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const read = useRef<AbortController | null>(null);
-  useEffect(() => () => read.current?.abort(), []);
-  async function open() {
-    setError("");
-    setBusy(true);
-    const controller = new AbortController();
-    read.current = controller;
-    try {
-      const result = await client.readDraft({ scope: snapshot, signal: controller.signal });
-      if (controller.signal.aborted) return;
-      if (result.ok) setDraft(result.data);
-      else setError(errorMessage(result.error));
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
+export type AssistantDraftSelection = { items: AssistantDraftItem[]; explicitIds: ReadonlySet<string> };
+
+export function seedAssistantDraft(draft: ReviewDraft, rows: ReviewRow[], selection: AssistantDraftSelection): ReviewDraft {
+  const isNew = draft.version === 0 && draft.items.length === 0;
+  const existing = new Set(draft.items.map(({ lineId }) => lineId));
+  const suggestions = new Map(selection.items.filter(({ id }) => isNew || selection.explicitIds.has(id))
+    .map(({ id, text }) => [id, text]));
+  const items = rows.flatMap((row): DraftItem[] => {
+    const question = suggestions.get(row.id)?.trim();
+    if (!question || existing.has(row.id) || row.reviewCategory === null) return [];
+    return [{
+      lineId: row.id, question, date: row.date, amountSen: row.amountSen, party: row.description,
+      reviewCategory: row.reviewCategory, state: "open",
+    }];
+  });
+  return items.length ? { ...draft, items: [...draft.items, ...items] } : draft;
+}
+
+export function RequestAction({ snapshot, busy, onOpen }: {
+  snapshot: ReviewSnapshot; busy: boolean; onOpen: () => void;
+}) {
   return <div className={styles.actions}>
     <span className={styles.status}>Not sent</span>
-    <button ref={trigger} type="button" disabled={busy || (!snapshot.draftAvailable && (!snapshot.allowedActions.editDraft || !snapshot.summary.needsAttention))}
-      className={styles.request}
-      onClick={() => void open()}>
+    <button type="button" disabled={busy || (!snapshot.draftAvailable && (!snapshot.allowedActions.editDraft || !snapshot.summary.needsAttention))}
+      className={styles.request} onClick={onOpen}>
       <Sparkles size={16} color="#a044aa" aria-hidden="true" />
       {busy ? "Opening request…" : snapshot.draftAvailable ? "View client request" : "Draft client request"}
     </button>
-    {error && <p role="alert">{error}</p>}
-    {draft && <RequestDrawer scope={snapshot} draft={draft} openRows={snapshot.rows.filter(row => row.reviewCategory !== null)}
-      commands={client} readOnly={!snapshot.allowedActions.editDraft} onRevisionChange={onRevisionChange}
-      onClose={() => { setDraft(null); requestAnimationFrame(() => trigger.current?.focus()); }} />}
   </div>;
 }

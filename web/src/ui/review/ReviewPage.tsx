@@ -202,12 +202,14 @@ function CompanyMonth({ scope: { companyId, period }, companyName, client, refre
             </button>
           </section>}
           {cleanedRevision === review.revision && <p role="status">{monthLabel} {selectedYear} data cleared.</p>}
-          <ReviewTools snapshot={review} client={client} onRevisionChange={reloadAfterMutation} onCleaned={receipt => {
-            setShowFiles(false);
-            setReview(undefined);
-            setCleanedRevision(receipt.revision);
-            reloadAfterMutation(receipt);
-          }} />
+          <ReviewTools key={cleanedRevision} snapshot={review} client={client} onRevisionChange={reloadAfterMutation}
+            settled={progress.revision === review.revision && !progress.pending && !progress.provisional}
+            onCleaned={(receipt) => {
+              setShowFiles(false);
+              setReview(undefined);
+              setCleanedRevision(receipt.revision);
+              reloadAfterMutation(receipt);
+            }} />
         </> : !loadError && <p role="status">Loading review…</p>}
       </div>
     </section>

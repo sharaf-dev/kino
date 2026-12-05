@@ -10,6 +10,7 @@ import { operationFingerprint, publishReviewMutation, readReviewOperation, revie
 const whereScope = "owner_id = ?1 AND company_id = ?2 AND period = ?3";
 const scopeArgs = (scope: StoredReviewScope) => [scope.ownerId, scope.companyId, scope.period] as const;
 const footer = "Please use your usual document upload page. We will never ask for passwords, OTPs, bank logins or payments.";
+const assistantActivity = "Applied assistant questions to the client request.";
 
 type DraftLine = {
   lineId: string;
@@ -144,11 +145,17 @@ export async function saveReviewDraft(
 ): Promise<ReviewResult<ReviewDraft>> {
   if (!/^[A-Za-z0-9._~-]{1,160}$/.test(idempotencyKey)) return reviewFailure("BAD_REQUEST", "Supply a valid Idempotency-Key.");
   const payloadFingerprint = await operationFingerprint(input);
+  async function receipt(activity?: string) {
+    const draft = await readReviewDraft(db, scope);
+    return draft.ok && activity === assistantActivity
+      ? { ok: true as const, data: { ...draft.data, activity } } : draft;
+  }
   async function replay() {
     const prior = await readReviewOperation(db, scope, idempotencyKey);
     if (!prior) return null;
     if (prior.kind !== "draft" || prior.payloadFingerprint !== payloadFingerprint || prior.state !== "applied") return keyConflict();
-    return readReviewDraft(db, scope);
+    const activity = prior.result && "activity" in prior.result ? prior.result.activity : undefined;
+    return receipt(activity === assistantActivity ? activity : undefined);
   }
   const prior = await replay();
   if (prior) return prior;
@@ -161,15 +168,19 @@ export async function saveReviewDraft(
   if (!state.generation) return reviewFailure("INVALID_DRAFT", "Add a statement before saving a client request.");
   const items = validateItems(state, input.items);
   if (!items.ok) return items;
+  const includedFromAssistant = new Set(input.assistantLineIds ?? []);
+  const alreadySaved = new Set(state.lines.filter((line) => line.saved).map((line) => line.lineId));
+  const activity = items.data.some(({ lineId }) => includedFromAssistant.has(lineId) && !alreadySaved.has(lineId))
+    ? assistantActivity : undefined;
 
   const saved = await publishReviewMutation(db, scope, {
     expectedRevision: input.expectedRevision,
     expectedGeneration: state.generation,
     statements: persistDraft(db, scope, state.generation, items.data),
-    operation: { idempotencyKey, payloadFingerprint, kind: "draft", result: { version: state.version + 1 } },
+    operation: { idempotencyKey, payloadFingerprint, kind: "draft", result: { version: state.version + 1, ...(activity && { activity }) } },
   });
   if (!saved.ok) return saved;
-  return readReviewDraft(db, scope);
+  return receipt(saved.data.activity);
 }
 
 const periodFormatter = new Intl.DateTimeFormat("en-MY", { month: "long", year: "numeric", timeZone: "UTC" });

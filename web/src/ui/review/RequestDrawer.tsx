@@ -28,13 +28,14 @@ export function RequestDrawer(props: RequestDrawerProps) {
 }
 
 function ScopedRequestDrawer({
-  scope, draft, openRows, commands, onRevisionChange, onClose, readOnly = false,
+  scope, draft, assistantLineIds, openRows, commands, onRevisionChange, onClose, readOnly = false,
 }: RequestDrawerProps) {
   const [items, setItems] = useState(draft.items);
   const [base, setBase] = useState({ revision: draft.revision, version: draft.version });
   const [action, setAction] = useState<Action | null>(null);
   const [problem, setProblem] = useState<Feedback | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const pendingAssistant = useRef(new Set(assistantLineIds ?? []));
   const titleId = useId();
   const active = useRef(false);
   const started = useRef(false);
@@ -120,7 +121,8 @@ function ScopedRequestDrawer({
     if (!updated) return;
     await perform("save", async () => {
       const expectedRevision = draft.version === base.version ? Math.max(base.revision, draft.revision) : base.revision;
-      const input = { expectedRevision, items: updated };
+      const selectedFromAssistant = updated.filter(({ lineId }) => pendingAssistant.current.has(lineId)).map(({ lineId }) => lineId);
+      const input = { expectedRevision, items: updated, ...(selectedFromAssistant.length && { assistantLineIds: selectedFromAssistant }) };
       const payload = JSON.stringify(input);
       if (saveKey.current?.payload !== payload) saveKey.current = { payload, key: crypto.randomUUID() };
       const result = await commands.saveDraft({ scope, input, idempotencyKey: saveKey.current.key });
@@ -129,10 +131,11 @@ function ScopedRequestDrawer({
         setProblem(feedback(result.error));
       } else {
         saveKey.current = null;
+        pendingAssistant.current.clear();
         setItems(result.data.items);
         setBase({ revision: result.data.revision, version: result.data.version });
         onRevisionChange(result.data);
-        setNotice("Draft saved.");
+        setNotice(result.data.activity ? `Draft saved. ${result.data.activity}` : "Draft saved.");
       }
     });
   }
