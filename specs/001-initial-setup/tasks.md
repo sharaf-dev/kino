@@ -12,7 +12,7 @@ Tasks marked [P] can run beside another ready task after their prerequisites lan
 
 ## Phase 1 — Project setup
 
-- [ ] T001 Initialize the Sites Vinext starter in `web/`, including `web/package.json`, lockfile, `web/.openai/hosting.json`, root layout and test configuration. Follow research and quickstart. Configure D1 DB, unit-test projects for local D1 and React, and ignore local credentials/state. Remove any starter demo routes that expose data or collide with Kino routes. Verify locked install, a focused unit test in each environment, and a build producing the Worker and DB binding. This task owns shared tool configuration.
+- [X] T001 Initialize the Sites Vinext starter in `web/`, including `web/package.json`, lockfile, `web/.openai/hosting.json`, root layout and test configuration. Follow research and quickstart. Configure D1 DB, unit-test projects for local D1 and React, and ignore local credentials/state. Remove any starter demo routes that expose data or collide with Kino routes. Verify locked install, a focused unit test in each environment, and a build producing the Worker and DB binding. This task owns shared tool configuration.
 
 ## Phase 2 — Shared foundations
 

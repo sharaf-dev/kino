@@ -1,0 +1,8 @@
+# OS metadata
+.DS_Store
+
+# Local credentials and tool state
+.env*
+.dev.vars*
+*.pem
+/.aws/
