@@ -1,7 +1,7 @@
 import { getDocument } from "unpdf/pdfjs";
 import type { StatementField } from "../../review/contract";
 
-type Part = { text: string; x: number; y: number };
+type Part = { text: string; x: number; y: number; width: number };
 type PdfRow = { row: number; cells: string[] };
 type DeclaredBalance = { row: number; balance: string };
 type PdfReadResult =
@@ -18,11 +18,12 @@ const headings = [
 ];
 const statementDate = /^(?:\d{4}-\d{2}-\d{2}|\d{1,2}([/-])\d{1,2}\1(?:\d{4}|\d{2}))$/;
 const openingLabel = "opening balance|beginning balance|balance brought forward|balance b\\/f|brought forward";
-const closingLabel = "closing balance|ending balance|balance carried forward|balance c\\/f|carried forward";
+const closingLabel = "closing balance(?: / baki akhir)?|ending balance|balance carried forward|balance c\\/f|carried forward";
 const balanceLine = new RegExp(`^(?:(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}) )?(${openingLabel}|${closingLabel})\\s*[:=]?\\s*(.+)$`, "i");
 const pageNumberLine = /^(?:page\s+\d{1,3}(?:\s+(?:of|\/)\s+\d{1,3})?|\d{1,3}\s+(?:of|\/)\s+\d{1,3})$/i;
 const totalsLabel = /^(?:(?:grand )?totals?|total (?:debits?|credits?|withdrawals?|deposits?))[:.]?$/i;
-const finalBalance = /^(?:closing|ending) balance$/i;
+const finalBalance = /^(?:closing|ending) balance(?: \/ baki akhir)?$/i;
+const translatedHeader = /^Tarikh Butiran urus niaga (?:Rujukan )?Pengeluaran Deposit Baki$/i;
 const openingBalance = new RegExp(`^(?:${openingLabel})$`, "i");
 const layoutMessage = "The PDF does not have a recognizable CIMB transaction table with date, description, debit, credit and running balance.";
 
@@ -41,7 +42,8 @@ function visualLines(parts: Part[]): Part[][] {
 
 function headerColumns(line: Part[]): (number | undefined)[] | undefined {
   const columns = headings.map((heading) =>
-    line.find(({ text }) => heading.test(text.replace(/\s*\((?:RM|MYR)\)$/i, "")))?.x);
+    line.find(({ text }, index) => heading.test(text.replace(/\s*\((?:RM|MYR)\)$/i, ""))
+      || (line[index + 1] && heading.test(text + " " + line[index + 1].text)))?.x);
   const required = columns.filter((column, index) => index !== 2 || column !== undefined);
   if (required.some((column, index) => column === undefined || (index > 0 && column <= required[index - 1]!))) {
     return undefined;
@@ -55,7 +57,8 @@ function transactionCells(line: Part[], columns: (number | undefined)[]) {
   const creditBoundary = (columns[3]! + columns[4]!) / 2;
   const balanceBoundary = (columns[4]! + columns[5]!) / 2;
 
-  for (const { text, x } of line) {
+  const rightEdges: number[] = [];
+  for (const { text, x, width } of line) {
     let index: number;
     if (x >= balanceBoundary) index = 5;
     else if (x >= creditBoundary) index = 4;
@@ -63,7 +66,9 @@ function transactionCells(line: Part[], columns: (number | undefined)[]) {
     else if (columns[2] !== undefined && x >= columns[2] - 2) index = 2;
     else if (x >= columns[1]! - 2) index = 1;
     else index = 0;
-    cells[index] = cells[index] ? cells[index] + " " + text : text;
+    const separator = cells[index] && x - rightEdges[index] > 0.5 ? " " : "";
+    cells[index] += separator + text;
+    rightEdges[index] = x + width;
   }
   return cells.map((cell, index) => index >= 3
     ? cell.replace(/^(?:RM|MYR)\s*/i, "").replace(/^[-–—]$/, "")
@@ -91,7 +96,7 @@ export async function readStatementPdf(bytes: ArrayBuffer): Promise<PdfReadResul
       const page = await document.getPage(pageNumber);
       const { items } = await page.getTextContent();
       const lines = visualLines(items.flatMap((item) => "str" in item && item.str.trim()
-        ? [{ text: item.str.trim(), x: item.transform[4], y: item.transform[5] }]
+        ? [{ text: item.str.trim(), x: item.transform[4], y: item.transform[5], width: item.width }]
         : []));
       if (!lines.length) {
         return { outcome: "unsupported", message: `Page ${pageNumber} has no selectable statement text.` };
@@ -111,6 +116,12 @@ export async function readStatementPdf(bytes: ArrayBuffer): Promise<PdfReadResul
           continue;
         }
         const text = line.map((part) => part.text).join(" ");
+        if (headers[index - 1] && translatedHeader.test(text)) continue;
+        // A full-width footer note starts outside the date column and ends at the page number.
+        if (columns && pageHasTransactions && line.length === 1 && line[0].x < columns[0]! - 2
+          && lines.slice(index, -1).every(parts => parts.length === 1 && parts[0].x < columns![0]! - 2
+            && /^[A-Za-z]/.test(parts[0].text))
+          && pageNumberLine.test(lines.at(-1)!.map(part => part.text).join(" "))) break;
         const declaredBalance = balanceLine.exec(text);
         if (declaredBalance && /^[+-]?(?:RM\s*|MYR\s*)?[+-]?[\d,.]+$/i.test(declaredBalance[2])) {
           const [, label, rawBalance] = declaredBalance;
