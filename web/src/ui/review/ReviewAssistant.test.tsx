@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { AssistantRunInput, AssistantThread } from "../../review/assistant";
-import { emptyReviewExample, type ReviewDraft, type ReviewRow, type ReviewSnapshot } from "../../review/contract";
+import { emptyReviewExample, openReviewExample, pendingReviewExample, type ReviewDraft, type ReviewRow, type ReviewSnapshot } from "../../review/contract";
 import { ReviewAssistant } from "./ReviewAssistant";
 import { seedAssistantDraft } from "./RequestAction";
 
@@ -69,7 +69,7 @@ test("reviews settled evidence once and retries using the same request ID", asyn
       : Response.json({ ...thread, messages: [{ id: "review", role: "assistant", mode: "review", content: "One open payment." }] }));
   }));
   const props = {
-    snapshot: { ...snapshot, rows: [lightRow as ReviewRow] },
+    snapshot: { ...snapshot, statement: openReviewExample.statement, rows: [lightRow as ReviewRow] },
     draftBusy: false, onLine: vi.fn(), onDraft: vi.fn(), onRefresh: vi.fn(),
   };
   const { rerender } = render(<ReviewAssistant {...props} settled={false} />);
@@ -80,6 +80,28 @@ test("reviews settled evidence once and retries using the same request ID", asyn
   expect(await screen.findByText("One open payment.")).toBeVisible();
   expect(requests).toHaveLength(2);
   expect(requests[1]).toEqual(requests[0]);
+});
+
+test("shows proof-first next steps with or without a conversation and does not start a review", async () => {
+  const user = userEvent.setup();
+  let thread: AssistantThread = { revision: 2, evidenceKey: "proof-only", messages: [], earlierMessages: [] };
+  const fetcher = vi.fn((_path: string, _options: RequestInit) => Promise.resolve(Response.json(thread)));
+  vi.stubGlobal("fetch", fetcher);
+  const props = {
+    snapshot: { ...snapshot, files: pendingReviewExample.files },
+    settled: true, draftBusy: false, onLine: vi.fn(), onDraft: vi.fn(), onRefresh: vi.fn(),
+  };
+  const { rerender } = render(<ReviewAssistant {...props} />);
+  await user.click(screen.getByRole("button", { name: "Kino assistant" }));
+  const guidance = "Your supporting files are here. Add the bank statement for this month so I can match them to its transactions.";
+  expect(screen.getByText("Hi! 👋 I’m Kino.")).toBeVisible();
+  expect(screen.getByText(guidance)).toBeVisible();
+  thread = { ...thread, revision: 3, messages: [{ id: "reply", role: "assistant", mode: "chat", content: "Hi! 👋 I can help." }] };
+  rerender(<ReviewAssistant {...props} snapshot={{ ...props.snapshot, revision: 3 }} />);
+  expect(await screen.findByText("Hi! 👋 I can help.")).toBeVisible();
+  expect(screen.getByText(guidance)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Review this month" })).toBeNull();
+  expect(fetcher.mock.calls.map(([, options]) => options.method ?? "GET")).toEqual(["GET", "GET"]);
 });
 
 test("seeds open lines and appends only explicitly selected missing questions to a saved draft", () => {

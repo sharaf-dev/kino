@@ -59,6 +59,8 @@ export function ReviewAssistant({ snapshot, settled, draftBusy, onLine, onDraft,
   const task = useRef<AbortController | null>(null);
   const seen = useRef(new Set<string>());
   const current = thread?.revision === revision ? thread : undefined;
+  const canReview = !!snapshot.statement && snapshot.rows.length > 0 && settled;
+  const proofFirst = !snapshot.statement && snapshot.files.some(({ kind, storage }) => kind === "proof" && storage === "available");
   const refresh = useEffectEvent(onRefresh);
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export function ReviewAssistant({ snapshot, settled, draftBusy, onLine, onDraft,
   }, [endpoint, revision, attempt]);
 
   async function run(command: AssistantRunInput) {
-    if (task.current || !current || (command.mode === "review" && !settled)) return;
+    if (task.current || !current || (command.mode === "review" && !canReview)) return;
     const controller = new AbortController();
     task.current = controller;
     setRunning(command);
@@ -112,14 +114,14 @@ export function ReviewAssistant({ snapshot, settled, draftBusy, onLine, onDraft,
     void run({ mode: "review", requestId: `review-${current.evidenceKey}`, expectedRevision: revision });
   }
   const autoReview = useEffectEvent(() => {
-    if (!current || !settled || !snapshot.rows.length || failure || task.current ||
+    if (!current || !canReview || failure || task.current ||
         current.messages.some((message) => message.mode === "review") || seen.current.has(current.evidenceKey)) return;
     startReview();
   });
   useEffect(() => {
     const timer = setTimeout(() => autoReview(), 0);
     return () => clearTimeout(timer);
-  }, [current, settled, snapshot.rows.length, running, failure]);
+  }, [current, canReview, running, failure]);
 
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
   useEffect(() => {
@@ -189,7 +191,7 @@ export function ReviewAssistant({ snapshot, settled, draftBusy, onLine, onDraft,
       <div ref={scroll} className={styles.scroll}>
         <p role="status" className={styles.status}>{failure?.text || (running ? (running.mode === "review" ? "Reviewing this month…" : "Checking your question…")
           : !settled ? "Waiting for the evidence checks to finish…" : !current ? "Loading the conversation…" : "")}</p>
-        {failure && <button type="button" className={styles.action} onClick={retry} disabled={!!running || failure.input?.mode === "review" && !settled}>
+        {failure && <button type="button" className={styles.action} onClick={retry} disabled={!!running || failure.input?.mode === "review" && !canReview}>
           {failure.input ? failure.input.mode === "review" ? "Retry review" : "Retry question" : "Retry conversation"}
         </button>}
         {!!current?.earlierMessages.length && <details className={styles.archive}>
@@ -201,9 +203,9 @@ export function ReviewAssistant({ snapshot, settled, draftBusy, onLine, onDraft,
           </article>)}</div>
         </details>}
         <div role="log" aria-label="Accounting conversation" className={styles.messages}>
-          {!current?.messages.length && <p>Hi! 👋 I’m Kino. {snapshot.rows.length
-            ? "I can help you check a flagged payment or work out what to ask your client."
-            : "I can show you how to add a bank statement and supporting documents."}</p>}
+          {!current?.messages.length && <p>Hi! 👋 I’m Kino.{proofFirst ? "" : snapshot.rows.length
+            ? " I can help you check a flagged payment or work out what to ask your client."
+            : " I can show you how to add a bank statement and supporting documents."}</p>}
           {current?.messages.map((message) => <article key={message.id} className={styles.message} data-role={message.role}>
             <h3>{author(message)}</h3><p>{message.content}</p>
             <div className={styles.references}>
@@ -220,7 +222,8 @@ export function ReviewAssistant({ snapshot, settled, draftBusy, onLine, onDraft,
             </div>
           </article>)}
         </div>
-        {current && snapshot.rows.length > 0 && settled && !running && !failure && !current.messages.some((item) => item.mode === "review") &&
+        {proofFirst && <p role="status" className={styles.status}>Your supporting files are here. Add the bank statement for this month so I can match them to its transactions.</p>}
+        {current && canReview && !running && !failure && !current.messages.some((item) => item.mode === "review") &&
           <button type="button" className={styles.action} onClick={startReview}>Review this month</button>}
         {snapshot.allowedActions.editDraft && proposal.length > 0 && <section className={styles.proposal}>
           <h3>Proposed client request</h3>
