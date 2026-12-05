@@ -2,7 +2,7 @@
 
 ## NVIDIA developer endpoint
 
-The Worker sends a bearer-authenticated POST to `https://integrate.api.nvidia.com/v1/chat/completions` with the default demo model `nvidia/nemotron-3.5-lightning-30b-a3b`, masked messages, bounded output and `stream:false`. Credentials come from `NVIDIA_API_KEY`. An optional server-side `NVIDIA_MODEL` selects Lightning or the approved free `nvidia/nemotron-3.5-super-vl-120b-a12b` endpoint. Reject other configured identifiers before sending a request. Use the free developer endpoint for the synthetic demo. Show service limits with a retry control.
+The Worker sends a bearer-authenticated POST to `https://integrate.api.nvidia.com/v1/chat/completions` with the default demo model `thinkingmachines/inkling-2-small`, masked messages, bounded output and `stream:false`. Credentials come from `NVIDIA_API_KEY`. An optional server-side `NVIDIA_MODEL` selects Inkling or the approved free `nvidia/nemotron-3.5-lightning-30b-a3b` and `nvidia/nemotron-3.5-super-vl-120b-a12b` endpoints. Inkling requests use `reasoning_effort: "low"`. Reject other configured identifiers before sending a request. Use the free developer endpoint for the synthetic demo. Show service limits with a retry control.
 
 - Topic classification sees only the latest masked question and uses a strict JSON schema with the supported topics.
 - Expose exactly three native read-only functions. The count tools `workspace_summary` and `list_open_exceptions` take empty objects. The filters for `inspect_evidence` are arrays of transaction IDs, document IDs, party aliases, dates and amounts. Validate tool names, arguments and call IDs before running a lookup. Return results using the matching tool-call identifier. Review can start with the server’s open-exceptions result.

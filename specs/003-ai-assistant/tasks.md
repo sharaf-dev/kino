@@ -15,3 +15,8 @@ Each task received independent review and its own implementation commit. The [ac
 - [x] T06 — Verify the Worker integration. Own `e2e/` and the root README. Update the provider fixture and local setup against the [exchange contract](contracts/api.md). Verify the November workflow through the compiled Worker, with the real application, D1, R2 and scoped original-file routes.
 
 T05 and T06 received independent review. The adapter passed the 48-test unit suite, and the compiled Worker passed its browser check against the NVIDIA fixture. The live results are recorded in the [acceptance walkthrough](quickstart.md).
+
+## Inkling 2 Small
+
+- [ ] T07 — Set the default model and its inference parameters in `backend/assistant/` and verify default and explicit model selection in `tests/assistant.test.js`. Use the [provider contract](contracts/api.md).
+- [ ] T08 — Update the model in the root README and browser fixtures. Verify the compiled Worker and a live CSV import, cited follow-up and edited draft with Inkling.

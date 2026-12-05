@@ -84,7 +84,7 @@ MUST explain its reason and update the affected project guidance.
   and drafts. Its tools may read authorized transactions and evidence. Kino
   MUST validate model-selected tools, citations, and editable request items
   against the current workspace. Store the NVIDIA credential on the server.
-  [NVIDIA developer endpoint](https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b/build)
+  [NVIDIA developer endpoints](https://docs.api.nvidia.com/nim/docs/product)
 - File Search MAY retrieve guidance from approved accounting handbooks and client
   document checklists. [File Search](https://developers.openai.com/api/docs/guides/tools-file-search)
 
