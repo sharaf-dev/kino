@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b18"><meta name="description" content="Kino month-end review demo for SME accountants">
+<title>Kino — Month-end review</title><link rel="stylesheet" href="style.css"><script src="data.js" defer></script><script src="read-proof.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<svg class="icon-definitions" aria-hidden="true" focusable="false" width="0" height="0"><defs><linearGradient id="ai-gradient" x1="0%" y1="0%" x2="100%" y2="75%"><stop stop-color="#6941cf"/><stop offset=".55" stop-color="#a438b1"/><stop offset="1" stop-color="#d53180"/></linearGradient></defs></svg>
+<div class="layout">
+<aside class="sidebar">
+<div class="brand"><span class="brandmark" aria-hidden="true">✳</span><span>kino<span class="brand-period">.</span></span></div>
+<button type="button" class="workspace" id="switch-company" popovertarget="company-picker" aria-label="Switch company"><span class="monogram" id="company-initials" aria-hidden="true">SH</span><span><strong id="company-label">Seng Hin Trading Sdn Bhd</strong><small>Client workspace</small></span><span data-icon="chevron"></span></button>
+<nav aria-label="Workspace" id="nav"></nav>
+<div class="sidebar-bottom"><div class="demo"><span></span>Synthetic demo data</div><button class="profile" data-act="privacy"><span class="avatar">M</span><span><strong>Mei</strong><small>Accountant</small></span><span class="profile-more" aria-hidden="true">···</span></button></div>
+</aside>
+<main>
+<header class="top"><div class="crumb"><span>Workspace</span><span class="slash">/</span><strong id="breadcrumb">Month-end review</strong></div><button class="button top-button" data-act="privacy"><span data-icon="shield"></span> Privacy preview</button></header>
+<div class="content" id="content"></div>
+</main>
+</div>
+<div id="company-picker" popover aria-labelledby="picker-heading"><h2 id="picker-heading">Switch company</h2><input id="company-query" type="search" aria-label="Find a company" placeholder="Find a company"><div id="company-options"></div><button class="manage-company" data-act="nav" data-id="setup"><span data-icon="settings"></span>Manage companies</button></div>
+<dialog id="modal" aria-labelledby="dialog-title"><div id="modal-content"></div></dialog>
+<dialog id="request-drawer" aria-labelledby="drawer-title">
+<header class="drawer-head"><h2 id="drawer-title">Client request</h2><button type="button" class="button close" data-act="close-drawer" autofocus>Close</button></header>
+<div id="drawer-feedback" role="status"></div><div id="drawer-content"></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+</body>
+</html>
