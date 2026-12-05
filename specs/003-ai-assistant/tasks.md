@@ -31,6 +31,8 @@ T07–T09 received independent review. All 52 unit tests, the Worker build, Type
 
 T10 and T11 received independent review. All 55 unit tests, the TypeScript check, the Worker build, five browser scenarios including live Inkling, and the separate compiled Worker check passed.
 
-- [ ] T12 — Format new chat answers consistently at the assistant response boundary, including local help and grounded model replies. Verify one greeting per message on follow-ups and retries, review summaries opening with findings, and client drafts retaining their wording. See the [chat scenarios](spec.md).
-- [ ] T13 — Archive the current conversation on evidence revisions using the [workspace contract](data-model.md). Verify sign-in continuity, scope separation, replacement IDs, retry safety and compatibility with existing saved conversations in workspace tests.
-- [ ] T14 — Show the scoped read-only archive under **Earlier evidence** in the chat panel, with historical privacy previews. Verify in Chromium that revisiting a workspace restores its earlier conversation and active evidence still drives reviews and links.
+- [x] T12 — Format new chat answers consistently at the assistant response boundary, including local help and grounded model replies. Verify one greeting per message on follow-ups and retries, review summaries opening with findings, and client drafts retaining their wording. See the [chat scenarios](spec.md).
+- [x] T13 — Archive the current conversation on evidence revisions using the [workspace contract](data-model.md). Verify sign-in continuity, scope separation, replacement IDs, retry safety and compatibility with existing saved conversations in workspace tests.
+- [x] T14 — Show the scoped read-only archive under **Earlier evidence** in the chat panel, with historical privacy previews. Verify in Chromium that revisiting a workspace restores its earlier conversation and active evidence still drives reviews and links.
+
+T12–T14 received independent review. The 59 unit tests cover greetings, historical transcripts, account and workspace isolation, and retries. The compiled Chromium workflow opened the earlier conversation in a fresh authenticated session, verified the historical privacy preview, and checked that new model requests used current evidence.

@@ -4,6 +4,8 @@ Kino is a synthetic accountant workspace for month-end review, evidence, and pre
 
 The smiling button in the lower right opens Kino. Press **Enter** to send a question or **Shift+Enter** to add a new line. Try **What can you help me with?** before importing, or load Seng Hin Trading’s November 2026 sample and ask why the two RM 1,180 payments were flagged. The answer can open the actual bank rows and their proof. **Use draft** brings edited questions into the client request for the accountant to review and approve.
 
+Chat history follows your signed-in account, company and month across sessions. After you add proof, replace a statement or record a review decision, open **Earlier evidence** in the chat to read the previous conversation. Its privacy previews show what Kino saw at the time. New replies use the latest evidence.
+
 ## Run locally
 
 Use Node.js 22.13 or newer. From the repository root, install dependencies and create `.dev.vars` if you are setting up this checkout for the first time.
