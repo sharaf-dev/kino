@@ -1,13 +1,6 @@
 import { validateResult } from './context.js';
 import { topics, routingInstructions, guidanceFor } from './guidance.js';
-
-const defaultModel = 'thinkingmachines/inkling-2-small';
-const nemotronOptions = { chat_template_kwargs: { enable_thinking: false } };
-const modelOptions = new Map([
-  [defaultModel, { reasoning_effort: 'low' }],
-  ['nvidia/nemotron-3.5-lightning-30b-a3b', nemotronOptions],
-  ['nvidia/nemotron-3.5-super-vl-120b-a12b', nemotronOptions],
-]);
+import { modelSettings } from './models.js';
 
 const endpoint = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const statusEndpoint = 'https://api.nvcf.nvidia.com/v2/nvcf/exec/status/';
@@ -70,12 +63,11 @@ class AssistantProviderError extends Error {
   }
 }
 function nvidiaModel(configured) {
-  const model = configured?.trim() || defaultModel;
-  const options = modelOptions.get(model);
-  if (!options) {
+  const settings = modelSettings(configured);
+  if (!settings) {
     throw new AssistantProviderError('provider_model', 503, 'Select a supported free NVIDIA model in the assistant configuration.');
   }
-  return { model, ...options };
+  return settings;
 }
 
 const invalid = () => new AssistantProviderError('invalid_provider_response', 502, 'The assistant could not verify its response against this workspace.');
@@ -188,7 +180,8 @@ async function readResponse(response) {
 }
 
 async function request(body, { apiKey, fetchImpl, signal, observe }) {
-  const serialized = JSON.stringify({ ...body, ...nvidiaModel(body.model), stream: false });
+  const { model, options: modelOptions } = nvidiaModel(body.model);
+  const serialized = JSON.stringify({ ...body, model, ...modelOptions, stream: false });
   if (new TextEncoder().encode(serialized).byteLength > 240_000) {
     throw new AssistantProviderError('context_too_large', 503, 'There is too much evidence for this request. Try asking about a specific transaction.');
   }
@@ -369,7 +362,7 @@ Return the final answer as exactly one JSON object with these four fields: {"ans
     }));
   }
 
-  const timeout = AbortSignal.timeout(90000);
+  const timeout = AbortSignal.timeout(nvidiaModel(model).providerTimeoutMs);
   const requestSignal = signal ? AbortSignal.any([timeout, signal]) : timeout;
   const upstream = { apiKey, fetchImpl, signal: requestSignal, observe: observe && (wire => observe(structuredClone(wire))) };
   if (review) {

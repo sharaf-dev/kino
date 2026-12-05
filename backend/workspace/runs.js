@@ -1,10 +1,10 @@
+import { workspaceRunLeaseMs } from "../assistant/models.js";
 import { check } from "../../design-reference/data.js";
 import {
   activity, changes, currentSnapshot, database, fingerprint, prepare, recordScope, scopeSql, scopedWorkspace,
   selectedArgs, selectedSql, requireInput, snapshot, stale, updateWorkspace, uuid, validId, validText, WorkspaceError,
 } from "./store.js";
 
-const leaseMs = 60_000;
 const runSql = `${scopeSql} AND revision = ? AND request_id = ?`;
 const leaseSql = `${runSql} AND status = 'pending' AND lease = ? AND expires_at > ?`;
 const runArgs = (record, requestId) => [...recordScope(record), record.revision, requestId];
@@ -120,7 +120,7 @@ export async function runInWorkspace(env, userId, command, produce) {
     return snapshot(db, await scopedWorkspace(db, userId, command));
   }
   const lease = uuid();
-  const expiresAt = Date.now() + leaseMs;
+  const expiresAt = Date.now() + workspaceRunLeaseMs(env.NVIDIA_MODEL);
   if (!(await acquireRun(db, record, input.requestId, hash, lease, expiresAt))) {
     const current = await scopedWorkspace(db, userId, command);
     if (verifyExisting(await getRun(db, current, input.requestId), hash)) return snapshot(db, current);

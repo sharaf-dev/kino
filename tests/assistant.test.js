@@ -692,3 +692,21 @@ test("explicit Inkling and Nemotron Lightning use only their supported review op
   assert.deepEqual(requests[1].chat_template_kwargs, { enable_thinking: false });
   assert.ok(!Object.hasOwn(requests[1], "reasoning_effort"));
 });
+
+test("the provider gives Inkling three minutes and preserves both explicit Nemotron deadlines", async (t) => {
+  const deadlines = [];
+  t.mock.method(AbortSignal, "timeout", milliseconds => {
+    deadlines.push(milliseconds);
+    return new AbortController().signal;
+  });
+  const mock = t.mock.method(globalThis, "fetch", async () => complete({ topic: "review_help" }));
+  for (const model of [undefined, "thinkingmachines/inkling-2-small",
+    "nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3.5-super-vl-120b-a12b"]) {
+    await ask("How does Kino decide which payments need review?", {
+      NVIDIA_API_KEY: "synthetic-test-key", NVIDIA_MODEL: model,
+    });
+  }
+  assert.deepEqual(deadlines, [180_000, 180_000, 90_000, 90_000]);
+  assert.deepEqual((await ask("What can you do?", { NVIDIA_MODEL: "unknown-model" })).privacy, { local: true });
+  assert.equal(mock.mock.callCount(), 4);
+});

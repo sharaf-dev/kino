@@ -308,7 +308,10 @@ test("draft merge preserves questions saved by a second signed-in session", asyn
 
 test("live provider NVIDIA NIM reviews a synthetic CSV, grounds a follow-up and saves an edited draft", async ({ page }) => {
   test.skip(process.env.KINO_LIVE_BROWSER !== "1", "Set KINO_LIVE_BROWSER=1 to exercise the configured NVIDIA NIM provider.");
-  test.setTimeout(150_000);
+  const inklingModel = "thinkingmachines/inkling-2-small";
+  const expectedModel = process.env.KINO_EXPECTED_MODEL?.trim() || inklingModel;
+  const replyTimeout = expectedModel === inklingModel ? 195_000 : 65_000;
+  test.setTimeout(2 * replyTimeout + 20_000);
   if (process.env.KINO_LIVE_DIRECT === "1") {
     const origin = new URL(process.env.KINO_BROWSER_URL);
     expect(["127.0.0.1", "localhost", "[::1]"]).toContain(origin.hostname);
@@ -332,7 +335,7 @@ test("live provider NVIDIA NIM reviews a synthetic CSV, grounds a follow-up and 
   const chat = panel(page);
   async function waitForReply(heading, retryLabel) {
     const retry = chat.getByRole("button", { name: retryLabel, exact: true });
-    await expect(heading.or(retry)).toBeVisible({ timeout: 65_000 });
+    await expect(heading.or(retry)).toBeVisible({ timeout: replyTimeout });
     if (await retry.isVisible()) throw new Error(await chat.getByRole("status").textContent());
   }
   await waitForReply(chat.getByRole("heading", { name: "Month review", exact: true }), "Retry review");
@@ -351,7 +354,7 @@ test("live provider NVIDIA NIM reviews a synthetic CSV, grounds a follow-up and 
   const saved = await snapshot(page);
   const { provider, model } = saved.messages.at(-1).privacy;
   expect(provider).toBe("NVIDIA NIM");
-  expect(model).toBe(process.env.KINO_EXPECTED_MODEL?.trim() || "thinkingmachines/inkling-2-small");
+  expect(model).toBe(expectedModel);
   const editedRow = saved.rows.find((row) => row.party === "Synthetic Hardware");
   const removedRow = saved.rows.find((row) => row.party === "Demo Supplies");
   expect(saved.items).toEqual({ [editedRow.id]: edited, [removedRow.id]: "" });

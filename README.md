@@ -36,4 +36,6 @@ This assistant release accepts six-column CIMB CSV statements and individual syn
 
 For the live NVIDIA NIM browser check, start the application with a valid `NVIDIA_API_KEY`, set `KINO_BROWSER_URL` to the local URL and `KINO_LIVE_BROWSER=1`, then run `npm run test:browser -- --grep "live provider"`. The test expects Inkling 2 Small by default. If the running server uses an override, set `KINO_EXPECTED_MODEL` to that model ID before running the test. The test imports a synthetic statement, asks a follow-up, edits and removes proposed questions, and reopens the saved request. If NVIDIA rate-limits the request, the assistant shows a retry button while the accountant can continue the manual review. The [acceptance walkthrough](specs/003-ai-assistant/quickstart.md) covers the November sample.
 
+Allow up to three minutes for each Inkling 2 Small review or reply before Kino offers a retry.
+
 Hosted Sites configuration binds `DB` and `BUCKET`. Configure `KINO_ACCOUNTANT_USER_ID` with the intended account’s stable Sites user ID, set `NVIDIA_API_KEY` through the Sites runtime secret settings, and optionally set `NVIDIA_MODEL` for either Nemotron override. The workspace denies access if its designated ID is missing.

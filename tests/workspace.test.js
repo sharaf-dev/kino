@@ -349,3 +349,47 @@ test("a workspace written before chunk storage migrates on its next edit", async
   assert.equal(updated.rows.length, 38);
   assert.equal(env.sqlite.prepare("SELECT state FROM workspaces WHERE company_id = 'primary'").get().state, "{}");
 });
+
+test("Inkling keeps its workspace lease past one minute and rejects results at three minutes", async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const env = setup();
+  const initial = await read(env);
+  const started = pending();
+  const release = pending();
+  const command = { mode: "chat", requestId: "inkling-long", question: "Which payments need proof?" };
+  const first = run(env, initial, command, async () => {
+    started.resolve();
+    await release.promise;
+    return result();
+  });
+  await started.promise;
+  now += 61_000;
+  try {
+    await reject(run(env, initial, { ...command, requestId: "inkling-concurrent" }, () => result()), 409);
+  } finally {
+    release.resolve();
+    await first;
+  }
+  assert.equal((await read(env)).messages.length, 2);
+
+  const expired = { ...command, requestId: "inkling-expired" };
+  await reject(run(env, initial, expired, () => {
+    now += 180_000;
+    return result();
+  }), 409);
+  assert.equal((await read(env)).messages.length, 2);
+  assert.equal((await run(env, initial, expired, () => result())).messages.length, 4);
+});
+
+test("explicit Nemotron keeps its one-minute workspace lease", async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const env = { ...setup(), NVIDIA_MODEL: "nvidia/nemotron-3.5-lightning-30b-a3b" };
+  const initial = await read(env);
+  await reject(run(env, initial, { mode: "chat", requestId: "nemotron-expired", question: "Which payments need proof?" }, () => {
+    now += 61_000;
+    return result();
+  }), 409);
+  assert.deepEqual((await read(env)).messages, []);
+});
