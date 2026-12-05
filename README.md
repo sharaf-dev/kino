@@ -35,7 +35,7 @@ Set `NVIDIA_API_KEY` in the same server-only file for live chat. The default mod
 npm start
 ```
 
-The launcher prepares the Worker and applies pending migrations to the web app's local D1 database. Sign in at the printed loopback URL and visit `/month-end-review`. After changing source, run `npm run build` before previewing the compiled app again, or use `npm run dev` while developing.
+The launcher prepares the local bindings, applies pending migrations to the web app's D1 database and starts Vinext on loopback. Sign in at the printed URL and visit `/month-end-review`. Source changes reload automatically. To exercise a compiled artifact, use `npm run build` and the browser checks below. `npm run preview:worker` starts the standalone Wrangler preview.
 
 Chat history follows the signed-in account, company and month across browser sessions. Adding evidence moves superseded replies under **Earlier evidence**. A later answer uses the current records. The original standalone prototype remains available through `npm run legacy:start`, with its own local data and configuration.
 
