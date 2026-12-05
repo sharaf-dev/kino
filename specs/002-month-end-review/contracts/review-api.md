@@ -25,6 +25,7 @@ A separate `PUT /api/reviews/selection` accepts `{"companyId":"primary","period"
 | PUT /draft | expectedRevision, ordered items [{lineId,question}] | 200 saved draft, revision and Not sent. Reject duplicated, unknown, newly added closed lines, unrelated URLs and whitespace-only text. Previously saved resolved items may remain. |
 | POST /draft/email-preview | Current edited items as above | 200 to, subject, body and outstanding count. Validate text, re-read current rows and exclude resolved items. This read-only preparation neither saves edits nor records a send. UI opens encoded mailto on user action. |
 | POST /sample | expectedRevision, replaceConfirmed boolean | 200 scoped sample snapshot after publication or 202 operation receipt while staging. Only primary/2026-11. Occupied month requires confirmation against the displayed revision. |
+| POST /clean | expectedRevision, confirmed true, Idempotency-Key header | 200 revision after clearing the unsigned company-month and its stored originals. Retry the same request after an interrupted cleanup. |
 | POST /sign-off | expectedRevision, confirmed true | 200 signedAt, revision after atomic eligibility check. |
 | GET /export.csv | None | 200 attachment for every active bank line in original order. Use the eleven FR-021 columns, decimal RM, quote embedded quotes, delimiters and newlines, neutralize spreadsheet formulas in untrusted text. |
 
