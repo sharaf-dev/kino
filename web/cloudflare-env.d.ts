@@ -3,6 +3,8 @@ declare namespace Cloudflare {
     KINO_USERNAME?: string;
     KINO_PASSWORD_HASH?: string;
     KINO_WORKSPACE_ID?: string;
+    OPENAI_API_KEY?: string;
+    KINO_REVIEW_MODEL?: string;
     DB?: D1Database;
     BUCKET?: R2Bucket;
   }
