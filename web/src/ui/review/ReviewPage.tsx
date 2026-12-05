@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReviewClient, ReviewErrorResponse, ReviewScope, ReviewSnapshot, RevisionReceipt } from "../../review/contract";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import styles from "../workspace/ReviewLanding.module.css";
+import { RequestAction } from "./RequestAction";
 import { ReviewTools } from "./ReviewTools";
 import { UploadPanel } from "./UploadPanel";
 import { createReviewClient } from "./client";
@@ -162,6 +163,7 @@ function ActiveReview({ snapshot, client, onRevisionChange }: {
         {snapshot.statement.filename} · Balance reconciled · Closing RM {(snapshot.statement.closingBalanceSen / 100).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
       </p>}
       {progress.pending > 0 && <p role="status">Checking files and transactions… {progress.pending} pending.</p>}
+      {(snapshot.rows.length > 0 || snapshot.draftAvailable) && <RequestAction snapshot={snapshot} client={client} onRevisionChange={onRevisionChange} />}
       <ReviewTools snapshot={snapshot} client={client} onRevisionChange={onRevisionChange} />
     </div>
   );
