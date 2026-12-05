@@ -18,5 +18,8 @@ T05 and T06 received independent review. The adapter passed the 48-test unit sui
 
 ## Inkling 2 Small
 
-- [ ] T07 — Set the default model and its inference parameters in `backend/assistant/` and verify default and explicit model selection in `tests/assistant.test.js`. Use the [provider contract](contracts/api.md).
-- [ ] T08 — Update the model in the root README and browser fixtures. Verify the compiled Worker and a live CSV import, cited follow-up and edited draft with Inkling.
+- [x] T07 — Set the default model and its inference parameters in `backend/assistant/` and verify default and explicit model selection in `tests/assistant.test.js`. Use the [provider contract](contracts/api.md).
+- [x] T08 — Update the model in the root README and browser fixtures. Verify the compiled Worker and a live CSV import, cited follow-up and edited draft with Inkling.
+- [x] T09 — Align Inkling’s provider and workspace deadlines with observed free-endpoint latency. Add a targeted run-lease check and let the live browser test wait for the configured deadline.
+
+T07–T09 received independent review. All 52 unit tests, the Worker build, TypeScript check, four controlled browser scenarios, the compiled Worker fixture, and the live Inkling CSV workflow passed.
