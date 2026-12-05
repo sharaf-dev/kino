@@ -164,11 +164,43 @@ document.addEventListener("focusin",event=>event.target.closest(".metric-wrap")?
 function isFlagged(row){
   return row.status==="matched" && !row.decision && row.flags.length>0;
 }
+function intakeCover() {
+  const month = reviewMonths[Number(period.slice(5)) - 1];
+  const secondary = state.docs.length
+    ? btn("Review documents", "nav", {id:"documents"})
+    : period === samplePeriod ? btn("Try sample month", "sample") : "";
+  return `<section class="file-cover" aria-labelledby="cover-title">
+    <div class="cover-copy">
+      <h2 id="cover-title">${month} <span>${period.slice(0, 4)}</span></h2>
+      <p>Start with a bank statement in CSV or PDF format. Add invoices, receipts or vouchers to check each transaction against its proof.</p>
+      <div class="actions">${uploadMenu("primary")}${secondary}</div>
+    </div>
+    <div class="file-art" aria-hidden="true">
+      <div class="folder-back"></div><div class="statement-sheet"><i></i><b></b></div>
+      <div class="receipt-sheet"><i></i></div><div class="folder-front"><span class="folder-seal">✳</span></div>
+    </div>
+    <div class="cover-footer">${icon("file")} 0 transactions <span>·</span> ${state.docs.length} supporting documents</div>
+  </section>`;
+}
+
+function reviewControls(count) {
+  return `<div class="filters ledger-filters">
+    <div class="scope-group ledger-scope" role="group" aria-label="Show transactions">
+      <button type="button" class="chip" data-act="filter" data-id="open">Needs attention <span class="attention-count">${count}</span></button>
+      <button type="button" class="chip" data-act="filter" data-id="all">All transactions</button>
+    </div>
+    <label class="ledger-category"><span class="sr-only">Category</span><select id="review-category">
+      <option value="all">All categories</option><option value="flagged">Flagged</option>
+      <option value="missing">Missing proof</option><option value="purpose">Payment purpose</option>
+    </select></label>
+    <label class="search">${icon("search")}<input id="find" aria-label="Search transactions" placeholder="Search transactions" value="${escapeHTML(search)}"></label>
+  </div>`;
+}
+
 function renderReview(rows,count){
   if(!rows.length){
     content.innerHTML=header("Month-end review",escapeHTML(company.name)+" · CIMB business account")
-      +'<section class="panel empty-month"><div class="upload-symbol">'+icon("upload")+'</div><h2>Upload your '+periodLabel()+' files</h2><p>Start with a bank statement in CSV or PDF format. Add invoices, receipts or vouchers to check each transaction against its proof.</p>'
-      +'<div class="actions">'+uploadMenu("primary")+(state.docs.length?btn("Review documents","nav",{id:"documents"}):period===samplePeriod?btn("Try sample month","sample"):"")+'</div><small>0 transactions · '+state.docs.length+' supporting documents</small></section>';
+      +intakeCover();
     return;
   }
   const complete=rows.length-count;
@@ -180,49 +212,50 @@ function renderReview(rows,count){
   const metrics=[["matched","check",matched,"Matched",""],["missing","file",missing,"Missing proof","amber"],["flagged","alert",flagged,"Flagged","rose"],["assumed","clock",assumed,"Assumed",""]];
   content.innerHTML=header("Month-end review",escapeHTML(company.name)+" · CIMB business account",
     uploadMenu()+btn("Export CSV","export",{icon:"download"})+btn(state.signed?"Signed off":"Sign off","sign",{icon:"check",className:"primary",disabled:count>0||state.signed}))
-    +'<section class="progress-card" aria-label="Month completeness"><div><div class="progress-title">'+icon("check")+(state.signed?"Month signed off":"Month completeness")+'</div><p class="progress-caption">'+rows.length+' total transactions · '+complete+' clear · '+count+' '+(count===1?"needs":"need")+' attention</p><div class="progress-track" role="progressbar" aria-label="Month completeness" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div><div class="progress-number">'+percent+'%<small>Complete</small></div></section>'
-    +'<section class="metrics" aria-label="Transaction counts">'+metrics.map(metricCard).join("")+'</section>'
-    +'<section class="panel"><div class="panel-head"><div><h2>Transaction review</h2><p>'+escapeHTML(state.source)+' · Balance reconciled</p></div>'+'<div class="request-summary">'+requestStatusMarkup()+
-      btn(Object.values(state.items).some(Boolean)||state.approved?"View client request":"Draft client request","open-request",{icon:"sparkles",disabled:!count&&!Object.values(state.items).some(Boolean)})+'</div>' +'</div><div class="filters"><div id="review-filters" class="inline"></div><label class="search">'+icon("search")+'<input id="find" aria-label="Search transactions" placeholder="Search transactions" value="'+escapeHTML(search)+'"></label></div><div id="review-table"></div></section>';
+    +`<section class="month-summary" aria-label="Month summary">
+      <div class="completion">
+        <div class="completion-heading"><span>${state.signed?"Month signed off":"Month completeness"}</span><strong>${percent}%</strong></div>
+        <div class="progress-track" role="progressbar" aria-label="Month completeness" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div>
+        <small>${complete} of ${rows.length} clear</small>
+      </div>
+      <div class="metrics" role="group" aria-label="Transaction counts">${metrics.map(metricCard).join("")}</div>
+    </section>
+    <section class="panel review-panel"><div class="panel-head"><div><h2>Transaction review</h2><p>${escapeHTML(state.source)} · Balance reconciled</p></div>
+      <div class="request-summary">${requestStatusMarkup()}${btn(Object.values(state.items).some(Boolean)||state.approved?"View client request":"Draft client request","open-request",{icon:"sparkles",disabled:!count&&!Object.values(state.items).some(Boolean)})}</div>
+    </div>${reviewControls(count)}<div id="review-table"></div></section>`;
   updateTable(rows);
 }
 function updateTable(rows=check(state)){
-  const filters=[["open","Needs attention"],["all","All transactions"]];
-  const controls=document.querySelector("#review-filters");
-  const attentionCount=rows.filter(row=>row.open).length;
-  const buttons=filters.map(([id,label])=>'<button type="button" class="chip" data-act="filter" data-id="'+id+'" aria-pressed="'+(filter===id)+'">'+label+(id==="open"?'<span class="attention-count">'+attentionCount+'</span>':"")+'</button>').join("");
-  controls.innerHTML='<div class="review-show"><span id="review-show-label">Show</span><div class="scope-group" role="group" aria-labelledby="review-show-label">'+buttons+'</div></div>';
-  if(filter==="open"){
-    const categories=[["all","All categories"],["flagged","Flagged"],["missing","Missing proof"],["purpose","Payment purpose"]];
-    const options=categories.map(([id,label])=>'<option value="'+id+'"'+(categoryFilter===id?' selected':'')+'>'+label+'</option>').join("");
-    controls.innerHTML+='<label class="review-category"><span>Category</span><span class="review-select"><select id="review-category">'+options+'</select>'+icon("chevron")+'</span></label>';
+  const scope=document.querySelector(".ledger-scope");
+  scope.dataset.selected=filter;
+  for(const button of scope.querySelectorAll("button")){
+    button.setAttribute("aria-pressed", String(button.dataset.id===filter));
   }
-  if(Object.hasOwn(categoryHelp,filter)){
-    const labels={matched:"Matched",missing:"Missing proof",flagged:"Flagged",assumed:"Assumed"};
-    controls.innerHTML+='<span class="category-picker" role="status">Showing '+labels[filter]+' transactions</span>';
+  for(const metric of document.querySelectorAll(".metric")){
+    metric.setAttribute("aria-pressed", String(metric.dataset.id===filter));
   }
+  const category=document.querySelector("#review-category");
+  category.parentElement.hidden=filter!=="open";
+  category.value=categoryFilter;
   const filtered=rows.filter(r=>(filter!=="open"||r.open)&&({
     open:r.open,all:true,purpose:r.open&&r.status==="notExpected",matched:r.status==="matched",flagged:isFlagged(r),missing:["missing","partial"].includes(r.status)&&!r.decision,assumed:r.decision==="assumed"
   })[filter==="open"?categoryFilter:filter]&&(!search||(r.party+" "+r.ref+" "+r.amount+" "+r.flags.map(f=>f[0]).join(" ")).toLowerCase().includes(search.toLowerCase())));
-  if(filter==="open"){
-    controls.innerHTML+='<span class="review-count" role="status">'+filtered.length+(filtered.length===1?" transaction needs":" transactions need")+' review</span>';
-  }
-  if(filter==="all"){
-    filtered.sort((a,b)=>Number(b.open)-Number(a.open)||a.date.localeCompare(b.date));
-    const needsAttention=filtered.filter(row=>row.open).length;
-    const unit=search?(filtered.length===1?"search result":"search results"):(filtered.length===1?"transaction in total":"transactions in total");
-    controls.innerHTML+='<span class="ref">'+filtered.length+' '+unit+' · '+needsAttention+(needsAttention===1?" needs":" need")+' attention'+(needsAttention?" (shown first)":"")+'</span>';
-  }
+  if(filter==="all")filtered.sort((a,b)=>Number(b.open)-Number(a.open)||a.date.localeCompare(b.date));
   const numPages=Math.max(1,Math.ceil(filtered.length/pageSize));
   page=Math.min(page,numPages-1);
   const shown=filtered.slice(page*pageSize,(page+1)*pageSize);
+  let resultSummary=shown.length?"Showing "+(page*pageSize+1)+"–"+(page*pageSize+shown.length)+" of "+filtered.length:filtered.length+" transactions";
+  if(filter==="all"){
+    const outstanding=filtered.filter(row=>row.open).length;
+    resultSummary+=" · "+outstanding+(outstanding===1?" needs":" need")+" attention"+(outstanding?" (shown first)":"");
+  }
   document.querySelector("#review-table").innerHTML=(shown.length?'<div class="table-scroll"><table><thead><tr><th>Date</th><th>Transaction</th><th>Amount (RM)</th><th>Status</th><th>Review reason</th><th scope="col">Action</th></tr></thead><tbody>'+shown.map(r=>{
     const [label,cls]=statuses[r.decision||r.status];
     const reason=r.note||r.flags[0]?.[0]||(r.learned?"Matched from October’s answer":r.status==="missing"?"Supporting document needed":r.status==="notExpected"?"Bank statement record":r.documents.map(d=>d.number).join(", "));
     const sent=(state.sentRequests||[]).find(request=>Object.hasOwn(request.items,r.id));
     const sentLabel=sent?'<span class="ref">Request sent · '+escapeHTML(sent.channel)+'</span>':"";
-    return '<tr><td>'+dateLabel(r.date)+'</td><td><strong>'+escapeHTML(r.party)+'</strong><span class="ref">'+escapeHTML(r.ref)+'</span></td><td class="amount '+(r.amount>0?"positive":"")+'">'+(r.amount>0?"+":"−")+money(Math.abs(r.amount))+'</td><td>'+tag(isFlagged(r)?"Flagged":label,isFlagged(r)?"flagged":cls)+'</td><td>'+escapeHTML(reason)+sentLabel+'</td><td><div class="row-actions"><button class="table-link" data-act="review" data-id="'+r.id+'" aria-label="Review '+escapeHTML(r.party)+' on '+dateLabel(r.date)+'">Review</button></div></td></tr>';
-  }).join("")+'</tbody></table></div>':'<div class="empty">No transactions match this view.</div>')+'<div class="panel-foot"><span>'+(shown.length?"Showing "+(page*pageSize+1)+"–"+(page*pageSize+shown.length)+" of "+filtered.length:filtered.length+" transactions")+'</span>'+ (numPages>1?'<span class="actions">'+btn("Previous","prev",{disabled:page===0})+btn("Next","next",{disabled:page>=numPages-1})+'</span>':"")+'</div>';
+    return '<tr data-row="'+escapeHTML(r.id)+'"><td>'+dateLabel(r.date)+'</td><td><strong>'+escapeHTML(r.party)+'</strong><span class="ref">'+escapeHTML(r.ref)+'</span></td><td class="amount '+(r.amount>0?"positive":"")+'">'+(r.amount>0?"+":"−")+money(Math.abs(r.amount))+'</td><td>'+tag(isFlagged(r)?"Flagged":label,isFlagged(r)?"flagged":cls)+'</td><td>'+escapeHTML(reason)+sentLabel+'</td><td><div class="row-actions"><button class="table-link" data-act="review" data-id="'+r.id+'" aria-label="Review '+escapeHTML(r.party)+' on '+dateLabel(r.date)+'">Review</button></div></td></tr>';
+  }).join("")+'</tbody></table></div>':'<div class="empty">No transactions match this view.</div>')+'<div class="panel-foot"><span role="status">'+resultSummary+'</span>'+ (numPages>1?'<span class="actions">'+btn("Previous","prev",{disabled:page===0})+btn("Next","next",{disabled:page>=numPages-1})+'</span>':"")+'</div>';
 }
 function review(id){
   const row=check(state).find(r=>r.id===id);
@@ -500,7 +533,12 @@ function reviewNote(id,decision){
   if(decision==="resolved"&&!note&&!state.answers[id]&&check(state).find(r=>r.id===id).open){form.elements.note.focus();notify("Record what was verified or enter the resolution details.");return;}
   Object.assign(row,{decision,note,category:form.elements.category.value});
   save(statuses[decision][0],row.party+" · "+(note||"Accountant reviewed the available evidence."));
-  modal.close();render();notify("Review decision saved.");
+  modal.close();render();
+  const updated=document.querySelector('#review-table tr[data-row="'+CSS.escape(id)+'"]');
+  updated?.classList.add("decision-saved");
+  const nextControl=updated?.querySelector(".table-link") || document.querySelector("#review-table .table-link") || document.querySelector(".ledger-scope [aria-pressed=true], .metric[aria-pressed=true]");
+  nextControl?.focus({preventScroll:true});
+  notify("Review decision saved.");
 }
 function answer(id,value,reviewAnswer=true){
   if(!publishedItems()[id]||!value.trim()||state.answers[id])return;
@@ -533,7 +571,7 @@ document.addEventListener("click",event=>{
     hit.setAttribute("aria-expanded",String(opening));return;
   }
   if(act==="category"){filter=id;categoryFilter="all";search="";document.querySelector("#find").value="";page=0;updateTable();return;}
-  if(act==="filter"){if(filter!==id)categoryFilter="all";filter=id;page=0;updateTable();document.querySelector('#review-filters [data-id="'+id+'"]').focus();return;}
+  if(act==="filter"){if(filter!==id)categoryFilter="all";filter=id;page=0;updateTable();return;}
   if(act==="prev"||act==="next"){page+=act==="prev"?-1:1;updateTable();return;}
   if(act==="open-request"){
     if(!state.approved&&!state.signed&&!Object.values(state.items).some(Boolean)){
