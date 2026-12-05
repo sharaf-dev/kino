@@ -1,4 +1,4 @@
-export const chatGreetingPrefix = "Hi! ";
+export const chatGreetingPrefix = "Hi! 👋 ";
 
 // Only the topic crosses this boundary. Guidance cannot introduce model-written financial facts or drafts.
 const topics = {

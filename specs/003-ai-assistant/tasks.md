@@ -36,3 +36,5 @@ T10 and T11 received independent review. All 55 unit tests, the TypeScript check
 - [x] T14 — Show the scoped read-only archive under **Earlier evidence** in the chat panel, with historical privacy previews. Verify in Chromium that revisiting a workspace restores its earlier conversation and active evidence still drives reviews and links.
 
 T12–T14 received independent review. The 59 unit tests cover greetings, historical transcripts, account and workspace isolation, and retries. The compiled Chromium workflow opened the earlier conversation in a fresh authenticated session, verified the historical privacy preview, and checked that new model requests used current evidence.
+
+- [ ] T15 — Add one wave to the chat greeting. Check built-in help, model replies that already contain a greeting or wave, saved replies and retries at the message-length limit.

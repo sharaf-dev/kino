@@ -5,7 +5,7 @@ import { sampleCompany, samplePeriod } from "../workspace/store.js";
 
 const turnLimit = 8;
 const maximumQuestionLength = 2_000;
-const leadingGreeting = /^(?:hi|hey|hello|greetings|good (?:morning|afternoon|evening|day))(?:[ \t]+again)?(?:[ \t]+(?:there|mei)|,[ \t]*mei)?(?:[ \t]*[!.,:\u2013\u2014]+|\r?\n|$)/i;
+const leadingGreeting = /^(?:\u{1F44B}\uFE0F?[\u{1F3FB}-\u{1F3FF}]?[!.,:]?|(?:hi|hey|hello|greetings|good (?:morning|afternoon|evening|day))(?:[ \t]+again)?(?:[ \t]+(?:there|mei)|,[ \t]*mei)?(?:[ \t]*(?:[!.,:\u2013\u2014]+|(?=\u{1F44B}))|\r?\n|$))/iu;
 
 function withChatGreeting(answer) {
   let body = answer.trimStart();

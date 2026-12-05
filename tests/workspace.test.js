@@ -467,9 +467,12 @@ test("a full-length chat answer saves and replays with its greeting within the e
   const env = setup();
   const initial = await read(env);
   const query = { mode: "chat", question: "What needs proof?", requestId: "chat-max" };
-  const answer = "Hi! " + "e".repeat(3999) + ".";
+  const archived = "Hi! The previous reply stays as saved.";
+  await run(env, initial, { ...query, requestId: "archived-reply" }, () => result([], { answer: archived }));
+  const answer = "Hi! \u{1F44B} " + "e".repeat(3999) + ".";
   const first = await run(env, initial, query, () => result([], { answer }));
   assert.equal(first.messages.at(-1).content, answer);
+  assert.equal(first.messages[1].content, archived);
   const replay = await run(env, initial, query, () => assert.fail("replay reran"));
   assert.deepEqual(replay.messages, first.messages);
   await reject(run(env, initial, { ...query, requestId: "chat-too-long" }, () => result([], { answer: answer + "x" })), 502);

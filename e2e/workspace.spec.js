@@ -67,6 +67,7 @@ test("narrow-screen chat welcomes the accountant, sends by keyboard and answers 
   const send = chat.getByRole("button", { name: "Send question" });
   const log = chat.getByRole("log");
   const reply = log.getByRole("article").last();
+  const singleWaveGreeting = /^Hi! 👋 [^👋]+$/u;
   const submitted = [];
   let releaseGreeting;
   const greetingGate = new Promise((resolve) => { releaseGreeting = resolve; });
@@ -79,7 +80,7 @@ test("narrow-screen chat welcomes the accountant, sends by keyboard and answers 
   await expect(editor).toBeFocused();
   await expect(editor).toHaveAccessibleDescription(/Enter to send.*Shift\+Enter for a new line/);
   await expect(chat).toContainText(`Bayu Retail Sdn Bhd · February ${year}`);
-  await expect(log).toContainText("Hi, I’m Kino.");
+  await expect(log).toContainText("Hi! 👋 I’m Kino.");
   await expect(log).toContainText("add a bank statement and supporting documents");
   try {
     await editor.fill("   ");
@@ -105,11 +106,12 @@ test("narrow-screen chat welcomes the accountant, sends by keyboard and answers 
   } finally {
     releaseGreeting();
   }
-  await expect(reply.getByText(/^Hi[!,.]/i)).toBeVisible();
+  await expect(reply.getByText(singleWaveGreeting)).toBeVisible();
   await expect(reply).toContainText(/bank statement/i);
   await expect(editor).toHaveValue("Question while running");
   await ask(page, "What can you help me with?");
   await expect(log.getByText("What can you help me with?", { exact: true })).toBeVisible();
+  await expect(reply.getByText(singleWaveGreeting)).toBeVisible();
   await expect(reply).toContainText(/bank statement/i);
   await expect(reply).toContainText(/flagged|flags/i);
   await expect(reply).toContainText(/client/i);
@@ -118,6 +120,7 @@ test("narrow-screen chat welcomes the accountant, sends by keyboard and answers 
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await ask(page, "Can you set up a meeting agenda?");
   await expect(reply).toContainText(/can.t plan meetings/i);
+  await expect(reply.getByText(singleWaveGreeting)).toBeVisible();
   await expect(reply).toContainText(/bank statement/i);
   expect(submitted).toEqual(["Hi", "What can you help me with?", "Can you set up a meeting agenda?"]);
   await expect(chat.getByRole("button", { name: "Use draft" })).toHaveCount(0);

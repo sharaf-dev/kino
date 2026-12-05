@@ -256,7 +256,7 @@ function Chat({ snapshot, open, setOpen, run, running, failure, showDetail, edit
           </div>
         </details>}
         <div id="assistant-history" role="log" aria-label="Accounting conversation" aria-live="polite">
-          {!snapshot.messages.length && <p>Hi, I’m Kino. {snapshot.rows.length
+          {!snapshot.messages.length && <p>Hi! 👋 I’m Kino. {snapshot.rows.length
             ? "I can help you check a flagged payment or work out what to ask your client."
             : "I can show you how to add a bank statement and supporting documents."}</p>}
           {snapshot.messages.map((message) => <article key={message.id}

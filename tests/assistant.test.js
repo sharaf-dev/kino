@@ -14,11 +14,11 @@ const ask = (question, env = {}) => answerQuestion(snapshot, { ...command, quest
 
 test("common help, meetings and other companies are answered locally without a key", async () => {
   const help = await ask("What can you do?");
-  assert.match(help.answer, /^Hi! I can help you review flagged payments/i);
+  assert.match(help.answer, /^Hi! \u{1F44B} I can help you review flagged payments/iu);
   assert.match(help.answer, /questions for your client/i);
   assert.deepEqual(help.privacy, { local: true });
   const meeting = await ask("Can you set up a meeting agenda?");
-  assert.match(meeting.answer, /^Hi! I can.t plan meetings/i);
+  assert.match(meeting.answer, /^Hi! \u{1F44B} I can.t plan meetings/iu);
   assert.match(meeting.answer, /client question.*flagged payment/i);
   assert.deepEqual(meeting.privacy, { local: true });
   assert.deepEqual(meeting.draftItems, []);
@@ -725,7 +725,7 @@ test("the provider gives Inkling three minutes and preserves both explicit Nemot
 test("local greetings and help offer a next step for the records already in the workspace", async () => {
   const empty = { ...snapshot, rows: [] };
   const greeting = await answerQuestion(empty, { ...command, question: "Hello, Kino!" }, {});
-  assert.match(greeting.answer, /^Hi!/);
+  assert.match(greeting.answer, /^Hi! \u{1F44B} /u);
   assert.match(greeting.answer, /Upload files, then Bank statement/);
   assert.doesNotMatch(greeting.answer, /Try sample month/);
   assert.deepEqual(greeting.privacy, { local: true });
@@ -734,7 +734,7 @@ test("local greetings and help offer a next step for the records already in the 
   const proofFirst = await answerQuestion({ ...empty, docs }, { ...command, question: "What can you help me with?" }, {});
   assert.match(proofFirst.answer, /supporting files.*already/i);
   assert.match(proofFirst.answer, /Upload files, then Bank statement/);
-  assert.match(proofFirst.answer, /^Hi! I can help/i);
+  assert.match(proofFirst.answer, /^Hi! \u{1F44B} I can help/iu);
   assert.deepEqual(proofFirst.privacy, { local: true });
 
   const meeting = await answerQuestion(empty, { ...command, question: "Draft a meeting agenda" }, {});
@@ -781,20 +781,23 @@ test("a grounded follow-up opens with one greeting and preserves its facts and d
     { role: "user", content: "What about the RM 1,180 payment?" },
     { role: "assistant", content: "Hi! The payment needs proof.", transactionIds: ["t1"] },
   ] };
-  const body = "Party 1's RM 1,180 payment has no linked proof.\nCould you check whether a receipt is available?";
+  const body = "Party 1's RM 1,180 payment has no linked proof.\n\u{1F4CE} Could you check whether a receipt is available?";
   const draftItems = [{ id: "t1", text: "Could you send the receipt for the RM 1,180 payment?" }];
   let replies;
   t.mock.method(globalThis, "fetch", async () => replies.shift());
   const followUp = { ...command, question: "What should I ask about that payment?" };
   const env = { NVIDIA_API_KEY: "synthetic-test-key" };
-  for (const prefix of ["", "Hello there! Hi!\n", "Hello, Mei!\nHi! ", "Hi again! ", "Hello again, Mei!\nHi again! "]) {
+  for (const prefix of [
+    "", "Hello there! Hi!\n", "Hello, Mei!\nHi! ", "Hi again! ", "Hello again, Mei!\nHi again! ",
+    "Hi! \u{1F44B} ", "\u{1F44B} Hello! ", "Hi \u{1F44B} ", "\u{1F44B}\u{1F3FD} Hello! ", "Hi \u{1F44B}\u{1F3FD} ",
+  ]) {
     replies = [
       complete({ topic: "evidence" }),
       lookupReply(inspect(["t1"])),
       complete({ answer: prefix + body, transactionIds: ["t1"], documentIds: [], draftItems }),
     ];
     const result = await answerQuestion(sample, followUp, env);
-    assert.equal(result.answer, "Hi! " + body.replace("Party 1", "Synthetic Supplier"));
+    assert.equal(result.answer, "Hi! \u{1F44B} " + body.replace("Party 1", "Synthetic Supplier"));
     assert.deepEqual(result.draftItems, draftItems);
     assert.deepEqual(result.transactionIds, ["t1"]);
     assert.match(result.privacy.requests[1].messages[2].content, /Evidence IDs: t1/);
@@ -811,5 +814,5 @@ test("greeting formatting preserves payment prose that happens to begin with a n
   ];
   t.mock.method(globalThis, "fetch", async () => replies.shift());
   const result = await ask("What happened with the RM 1,180 payment?", { NVIDIA_API_KEY: "synthetic-test-key" });
-  assert.equal(result.answer, "Hi! " + body);
+  assert.equal(result.answer, "Hi! \u{1F44B} " + body);
 });
