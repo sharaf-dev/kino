@@ -3,7 +3,6 @@
 import { Dialog } from "radix-ui";
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type FormEvent,
@@ -58,6 +57,7 @@ async function request(run: () => Promise<WorkspaceResult>): Promise<WorkspaceRe
 }
 
 type ProfileFormProps = {
+  idPrefix: string;
   draft: Draft;
   update: (field: keyof Draft, value: string) => void;
   save: (profile: ProfileInput) => Promise<FieldErrors | undefined>;
@@ -67,9 +67,8 @@ type ProfileFormProps = {
 };
 
 function ProfileForm({
-  draft, update, save, busy, canSave = true, children,
+  idPrefix, draft, update, save, busy, canSave = true, children,
 }: ProfileFormProps) {
-  const id = useId();
   const inputs = useRef<Partial<Record<keyof Draft, HTMLInputElement>>>({});
   const submitting = useRef(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -108,7 +107,7 @@ function ProfileForm({
     <form className={styles.form} onSubmit={onSubmit} noValidate>
       <fieldset className={styles.fields} disabled={busy}>
         {fields.map(({ key, label, type, autoComplete }) => {
-          const inputId = `${id}-${key}`;
+          const inputId = `${idPrefix}-${key}`;
           const message = errors[key];
           return (
             <div className={styles.field} key={key}>
@@ -203,6 +202,7 @@ function AddForm({
 
   return (
     <ProfileForm
+      idPrefix="new-company"
       draft={draft}
       update={(field, value) => setDraft((current) => ({ ...current, [field]: value }))}
       save={save}
@@ -286,6 +286,7 @@ function CompanyEditor({ company, edit, read }: EditCompanyProps) {
 
   return (
     <ProfileForm
+      idPrefix={`company-${encodeURIComponent(company.id)}`}
       draft={values}
       update={(field, value) => {
         setStatus("");
