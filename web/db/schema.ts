@@ -511,3 +511,34 @@ export const reviewSignOffs = sqliteTable("review_sign_offs", {
   }),
   check("review_sign_offs_valid_revision", integerAtLeast(table.checkedRevision, 0)),
 ]);
+
+export const reviewAssistantRuns = sqliteTable("review_assistant_runs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ...reviewScopeColumns(),
+  evidenceKey: text("evidence_key").notNull(),
+  requestId: text("request_id").notNull(),
+  mode: text("mode", { enum: ["chat", "review"] }).notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  revision: integer("revision").notNull(),
+  lease: text("lease").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+  status: text("status", { enum: ["pending", "completed"] }).notNull(),
+}, (table) => [
+  foreignKey({
+    columns: [table.ownerId, table.companyId],
+    foreignColumns: [companies.ownerId, companies.companyId],
+  }),
+  uniqueIndex("review_assistant_request").on(...scopeOf(table), table.evidenceKey, table.requestId),
+  uniqueIndex("review_assistant_pending").on(...scopeOf(table), table.evidenceKey).where(sql`${table.status} = 'pending'`),
+  index("review_assistant_transcript").on(...scopeOf(table), table.id).where(sql`${table.status} = 'completed'`),
+  check("review_assistant_valid_mode", oneOf(table.mode, ["chat", "review"])),
+  check("review_assistant_valid_status", oneOf(table.status, ["pending", "completed"])),
+]);
+
+export const reviewAssistantChunks = sqliteTable("review_assistant_chunks", {
+  runId: integer("run_id").notNull().references(() => reviewAssistantRuns.id, { onDelete: "cascade" }),
+  ordinal: integer("ordinal").notNull(),
+  content: text("content").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.runId, table.ordinal] }),
+]);
