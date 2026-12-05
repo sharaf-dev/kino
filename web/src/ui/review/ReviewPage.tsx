@@ -200,7 +200,8 @@ function CompanyMonth({ scope: { companyId, period }, companyName, client, refre
               <Upload size={16} aria-hidden="true" /> Upload files
             </button>
           </section>}
-          <ReviewTools snapshot={review} client={client} onRevisionChange={reloadAfterMutation} />
+          <ReviewTools snapshot={review} client={client} onRevisionChange={reloadAfterMutation}
+            settled={progress.revision === review.revision && !progress.pending && !progress.provisional} />
         </> : !loadError && <p role="status">Loading review…</p>}
       </div>
     </section>

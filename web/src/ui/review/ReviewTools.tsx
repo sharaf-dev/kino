@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ReviewClient, ReviewLineDetail, ReviewSnapshot, RevisionReceipt } from "../../review/contract";
+import type { ReviewClient, ReviewDraft, ReviewLineDetail, ReviewSnapshot, RevisionReceipt } from "../../review/contract";
 import { errorMessage } from "./client";
 export { errorMessage } from "./client";
 import { DecisionEditor } from "./DecisionEditor";
 import { AssumptionsList } from "./AssumptionsList";
-import { RequestAction } from "./RequestAction";
+import { RequestAction, seedAssistantDraft, type AssistantDraftSelection } from "./RequestAction";
+import { RequestDrawer } from "./RequestDrawer";
+import { ReviewAssistant } from "./ReviewAssistant";
 import { ReviewQueue } from "./ReviewQueue";
 import { LineReview } from "./LineReview";
 
@@ -16,22 +18,26 @@ export type ReviewToolsProps = {
   onRevisionChange: (receipt: RevisionReceipt) => void;
 };
 
-export function ReviewTools({ snapshot, client, onRevisionChange }: ReviewToolsProps) {
+export function ReviewTools({ snapshot, client, onRevisionChange, settled }: ReviewToolsProps & { settled: boolean }) {
   const periodLabel = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(snapshot.period + "-01T00:00:00Z"));
   const statement = snapshot.statement;
   const reconciled = statement && statement.openingBalanceSen + snapshot.rows.reduce((net, row) =>
     net + row.moneyInSen - row.moneyOutSen, 0) === statement.closingBalanceSen;
   const [detail, setDetail] = useState<ReviewLineDetail | null>(null);
+  const [draft, setDraft] = useState<ReviewDraft | null>(null);
+  const [openingDraft, setOpeningDraft] = useState(false);
   const [error, setError] = useState("");
   const [loadingSample, setLoadingSample] = useState(false);
   const [loadingLine, setLoadingLine] = useState(false);
   const lineRead = useRef<AbortController | null>(null);
+  const draftRead = useRef<AbortController | null>(null);
   const alive = useRef(false);
   useEffect(() => {
     alive.current = true;
-    return () => { alive.current = false; lineRead.current?.abort(); };
+    return () => { alive.current = false; lineRead.current?.abort(); draftRead.current?.abort(); };
   }, []);
+  useEffect(() => () => draftRead.current?.abort(), [snapshot.revision]);
 
   const inspectedId = detail?.row.id;
   const inspectedRevision = detail?.revision;
@@ -78,12 +84,39 @@ export function ReviewTools({ snapshot, client, onRevisionChange }: ReviewToolsP
     }
   }
 
+  async function openDraft(proposal?: AssistantDraftSelection) {
+    if (draftRead.current || draft || (proposal && !snapshot.allowedActions.editDraft)) return;
+    const controller = new AbortController();
+    draftRead.current = controller;
+    setOpeningDraft(true);
+    setError("");
+    try {
+      const result = await client.readDraft({ scope: snapshot, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (!result.ok) {
+        setError(errorMessage(result.error));
+        return;
+      }
+      if (result.data.revision !== snapshot.revision) {
+        onRevisionChange(result.data);
+        setError("The review changed. Open the client request again.");
+        return;
+      }
+      setDraft(proposal ? seedAssistantDraft(result.data, snapshot.rows, proposal) : result.data);
+    } catch {
+      if (!controller.signal.aborted) setError("Kino could not open the client request. Try again.");
+    } finally {
+      draftRead.current = null;
+      if (alive.current) setOpeningDraft(false);
+    }
+  }
+
   return <>
     {error && <p role="alert">{error}</p>}
     {loadingLine && <p role="status">Opening transaction…</p>}
     {snapshot.rows.length > 0 && <ReviewQueue rows={snapshot.rows} summary={snapshot.summary} onReview={id => void openLine(id)}
       subtitle={`CIMB statement · ${periodLabel}${reconciled ? " · Balance reconciled" : ""}`}
-      toolbar={<RequestAction snapshot={snapshot} client={client} onRevisionChange={onRevisionChange} />} />}
+      toolbar={<RequestAction snapshot={snapshot} busy={openingDraft} onOpen={() => void openDraft()} />} />}
     <AssumptionsList rows={snapshot.rows} />
     {snapshot.allowedActions.loadSample && <div><button className="rounded-md border bg-white px-4 py-2 font-semibold text-emerald-900 disabled:opacity-50"
       type="button" disabled={loadingSample} onClick={() => void loadSample()}>{loadingSample ? "Loading sample…" : "Try sample month"}</button></div>}
@@ -91,5 +124,11 @@ export function ReviewTools({ snapshot, client, onRevisionChange }: ReviewToolsP
       <DecisionEditor scope={snapshot} detail={detail} commands={client} canEdit={snapshot.allowedActions.editLines}
         onChange={receipt => { setDetail(receipt.line); onRevisionChange(receipt); }} />
     </LineReview>}
+    {draft && <RequestDrawer scope={snapshot} draft={draft} openRows={snapshot.rows.filter((row) => row.reviewCategory !== null)}
+      commands={client} readOnly={!snapshot.allowedActions.editDraft} onRevisionChange={onRevisionChange}
+      onClose={() => setDraft(null)} />}
+    <ReviewAssistant snapshot={snapshot} settled={settled} draftBusy={openingDraft || !!draft}
+      onLine={(id) => void openLine(id)} onDraft={(items) => void openDraft(items)}
+      onRefresh={() => onRevisionChange({ revision: snapshot.revision })} />
   </>;
 }
