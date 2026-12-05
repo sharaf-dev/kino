@@ -2,7 +2,7 @@
 
 Follow the [root setup instructions](../../README.md) to run the application against local D1 and R2. Sign in as the configured synthetic accountant. Verify that another identity cannot open the workspace or its files.
 
-1. Open the smiling button before importing. Ask what Kino can do, then ask for a meeting agenda.
+1. Open the smiling button before importing. Ask what Kino can do using **Enter** to send. Try a meeting-agenda request and check that Kino explains its scope and suggests how to get started with the month. Use **Shift+Enter** to add a second line to a question and send it with the button.
 2. Load Seng Hin Trading’s November sample. Confirm 38 bank rows, 48 documents, five open rows and four warning types.
 3. Ask about the two RM 1,180 payments, open both rows and their invoice, and ask what to request about the same payments.
 4. Ask about the RM 2,400 Ah Seng payment, edit a proposed question, remove another, and apply the draft twice. Inspect the saved items and single application activity entry.
@@ -28,3 +28,9 @@ A live Inkling call on the November fixture finished in 156 seconds. It returned
 With the revised deadline, the opt-in browser suite completed a fresh CSV import, review, cited follow-up, draft edit and reload using Inkling. All five browser scenarios passed. The compiled Worker test and 52 unit tests also passed.
 
 Live Inkling follow-ups on the November fixture also passed. The RM 1,180 answer cited both bank rows and their single supplier invoice. The RM 2,400 answer cited the Ah Seng Hardware payment and quotation and drafted a request for the final invoice or receipt.
+
+## Conversational guidance and keyboard submission
+
+At a 390px viewport, Chromium verified that Enter sent one question, Shift+Enter inserted a line break, and the Send button submitted a separate question. A blank question, a held key, an Enter used for text composition, and a second Enter while a reply was pending sent no additional requests. Kino greeted the accountant, explained how to get started, and redirected a meeting request to month-end work.
+
+A live two-line question about a synthetic RM 42 payment sent once and cited the correct bank row. With the revised wording, Inkling described the missing proof in plain English and suggested asking for the receipt or invoice and the purpose of the payment. The links carried the bank row ID. All 55 unit tests, all five browser scenarios, and the separate compiled Worker check passed.

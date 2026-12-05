@@ -26,5 +26,7 @@ T07–T09 received independent review. All 52 unit tests, the Worker build, Type
 
 ## Chat experience
 
-- [ ] T10 — Update local guidance and model instructions for a friendly, helpful tone. Check actual help, scope boundaries, neutral draft wording and evidence grounding. Own `backend/assistant/` and `tests/assistant.test.js`.
-- [ ] T11 — Improve the chat welcome and verify Enter to send, Shift+Enter for a new line, composition safety and Send-button behavior in the browser. Own the chat component and its focused browser test.
+- [x] T10 — Update local guidance and model instructions for a friendly, helpful tone. Check actual help, scope boundaries, neutral draft wording and evidence grounding. Own `backend/assistant/` and `tests/assistant.test.js`.
+- [x] T11 — Improve the chat welcome and verify Enter to send, Shift+Enter for a new line, composition safety and Send-button behavior in the browser. Own the chat component and its focused browser test.
+
+T10 and T11 received independent review. All 55 unit tests, the TypeScript check, the Worker build, five browser scenarios including live Inkling, and the separate compiled Worker check passed.
