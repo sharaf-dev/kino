@@ -2,6 +2,7 @@ import type { CheckProgress, CheckResult, ProofReader, StoredReviewScope } from 
 import { runProofExtraction } from "./extract-job";
 import { maxOriginalMiB } from "./files";
 import { claimNextReviewJob, type ReviewJobLease } from "./jobs";
+import { prepareReviewRecompute, runReviewRecompute } from "./recompute";
 import { readReviewCheckProgress } from "./snapshot";
 import { runStatementParse } from "./statement-job";
 
@@ -21,7 +22,12 @@ function pending(progress: CheckProgress, kind: "parse" | "extract" | "recompute
 export async function advanceReviewChecks(
   db: D1Database, scope: StoredReviewScope, options: AdvanceOptions,
 ): Promise<ActiveProgress> {
-  const before = await readReviewCheckProgress(db, scope);
+  let before = await readReviewCheckProgress(db, scope);
+  if (before.provisional && !before.items.some(({ kind, status }) => kind === "recompute" && status !== "completed")
+    && !pending(before, "parse") && !pending(before, "extract")) {
+    await prepareReviewRecompute(db, scope, false).run();
+    before = await readReviewCheckProgress(db, scope);
+  }
   const work: (() => Promise<CheckResult>)[] = [];
   const activeBytes = maxOriginalMiB * 1024 * 1024;
   if (pending(before, "parse")) {
@@ -36,8 +42,8 @@ export async function advanceReviewChecks(
     }
   }
 
-  const recompute = options.recompute;
-  if (!pending(before, "parse") && !pending(before, "extract") && recompute && pending(before, "recompute")) {
+  const recompute = options.recompute ?? ((lease) => runReviewRecompute(db, scope, lease));
+  if (!pending(before, "parse") && !pending(before, "extract") && pending(before, "recompute")) {
     const check = await claimNextReviewJob(db, scope, ["recompute"], 60_000, { active: 1, activeBytes });
     if (check) work.push(() => recompute(check));
   }
@@ -51,6 +57,6 @@ export async function advanceReviewChecks(
   }
 
   const advancing = work.length > 0 || pending(progress, "parse") || pending(progress, "extract")
-    || (recompute !== undefined && pending(progress, "recompute"));
+    || pending(progress, "recompute");
   return { status: advancing ? 202 : 200, progress };
 }
