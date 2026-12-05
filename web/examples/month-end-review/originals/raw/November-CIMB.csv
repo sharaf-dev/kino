@@ -1,0 +1,41 @@
+Date,Description,Reference,Money out,Money in,Balance
+2026-11-01,Boundary Sen 5 Trading,TOL-5,145.00,,23855.00
+2026-11-01,Boundary Sen 6 Trading,TOL-6,145.00,,23710.00
+2026-11-01,Boundary Sen 100 Trading,TOL-100,145.00,,23565.00
+2026-11-01,Boundary Sen 101 Trading,TOL-101,145.00,,23420.00
+2026-11-03,Aster Labels,FIX-01,419.30,,23000.70
+2026-11-04,Birch Timber,FIX-02,436.60,,22564.10
+2026-11-05,Cedar Bakery,FIX-03,,453.90,23018.00
+2026-11-06,Harbour Fixture Supply,SPLIT-31 instalment 1,330.00,,22688.00
+2026-11-06,Dahlia Safety,FIX-04,471.20,,22216.80
+2026-11-07,Elm Motors,FIX-05,488.50,,21728.30
+2026-11-08,Canal Parts Wholesale,COM-1 COM-2,475.00,,21253.30
+2026-11-08,Fern Wiring,FIX-06,505.80,,20747.50
+2026-11-09,Lantern Office Stock,,295.00,,20452.50
+2026-11-09,Grove Pumps,FIX-07,,523.10,20975.60
+2026-11-10,Northern Ridge Materials,DUP-42,570.00,,20405.60
+2026-11-10,Hawthorn Supply,FIX-08,540.40,,19865.20
+2026-11-11,Iris Office,FIX-09,557.70,,19307.50
+2026-11-12,Juniper Tea,FIX-10,575.00,,18732.50
+2026-11-13,Northern Ridge Materials,DuitNow,570.00,,18162.50
+2026-11-13,Kingfisher Tools,FIX-11,,592.30,18754.80
+2026-11-14,Lily Tile,FIX-12,609.60,,18145.20
+2026-11-15,Day Before 60 Supply,DAY-M60,550.00,,17595.20
+2026-11-15,Day Before 61 Supply,DAY-M61,550.00,,17045.20
+2026-11-15,Day After 3 Supply,DAY-P3,550.00,,16495.20
+2026-11-15,Day After 4 Supply,DAY-P4,550.00,,15945.20
+2026-11-15,Magnolia Furnishing,FIX-13,626.90,,15318.30
+2026-11-16,Cobalt Safety Store,,380.00,,14938.30
+2026-11-16,Nectar Studio,FIX-14,644.20,,14294.10
+2026-11-17,Olive Fittings,FIX-15,,661.50,14955.60
+2026-11-18,Riverbank Stationery,RAW-REPLACE,195.00,,14760.60
+2026-11-18,Pine Joinery,FIX-16,678.80,,14081.80
+2026-11-19,Cliffside Glass Repair,,281.00,,13800.80
+2026-11-20,Beacon Motor Works,RAW-PV-1,6900.00,,6900.80
+2026-11-22,Willow Paint Centre,,240.00,,6660.80
+2026-11-23,Harbour Fixture Supply,SPLIT-31 instalment 2,660.00,,6000.80
+2026-11-23,Brook Hardware Centre,,360.00,,5640.80
+2026-11-24,Orchid Carton Works,,175.00,,5465.80
+2026-11-25,Evening Bazaar Payout,GROUP-1 GROUP-2,,3812.40,9278.20
+2026-11-26,ATM withdrawal,ATM,450.00,,8828.20
+2026-11-30,CIMB monthly bank charges,FEE,12.00,,8816.20
