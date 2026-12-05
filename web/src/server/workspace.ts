@@ -6,15 +6,9 @@ import type {
   WorkspaceError,
   WorkspaceStore,
 } from "../workspace/contract";
-import { profileInputSchema } from "../workspace/profile-validation";
 import { withAccountantApi } from "./access/accountant";
+import { createCompanySchema, editCompanySchema } from "./profile-input";
 
-const createSchema = profileInputSchema.extend({
-  id: z.string().trim().uuid("Provide a new company ID."),
-});
-const editSchema = profileInputSchema.extend({
-  version: z.number().int().positive().safe(),
-});
 const selectionSchema = z.object({
   companyId: z.string().trim().min(1, "Select a company."),
 });
@@ -106,14 +100,14 @@ export function readWorkspaceResponse(read: WorkspaceStore["read"]) {
 }
 
 export function createCompanyResponse(request: Request, create: WorkspaceStore["create"]) {
-  return writeResponse(request, createSchema, async (accountant, { id, ...profile }) => {
+  return writeResponse(request, createCompanySchema, async (accountant, { id, ...profile }) => {
     const result = await create(accountant.userId, id, profile);
     return snapshotResponse(accountant, result.snapshot, result.created ? 201 : 200);
   });
 }
 
 export function editCompanyResponse(request: Request, id: string, edit: WorkspaceStore["edit"]) {
-  return writeResponse(request, editSchema, async (accountant, { version, ...profile }) => {
+  return writeResponse(request, editCompanySchema, async (accountant, { version, ...profile }) => {
     const result = await edit(accountant.userId, id, version, profile);
     if (!result.ok) {
       return failure(result.error.code === "STALE_PROFILE" ? 409 : 404, result.error);
