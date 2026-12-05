@@ -38,3 +38,11 @@ T10 and T11 received independent review. All 55 unit tests, the TypeScript check
 T12–T14 received independent review. The 59 unit tests cover greetings, historical transcripts, account and workspace isolation, and retries. The compiled Chromium workflow opened the earlier conversation in a fresh authenticated session, verified the historical privacy preview, and checked that new model requests used current evidence.
 
 - [x] T15 — Add one wave to the chat greeting. Independent review, 59 unit tests, the focused Chromium chat check and the compiled Worker browser scenario passed.
+
+## Integration with the signed-in month-end review
+
+- [x] T16 — Adapt the checker's real bank lines, confirmed proof and allocations to masked read-only tools. Restore native IDs only after validating the model's references.
+- [x] T17 — Authenticate chat with the main review session. Keep distinct transcripts by accountant, company and month. Guard stale and duplicate runs, retain read-only earlier evidence, and erase the scoped history when a confirmed cleanup clears the month.
+- [x] T18 — Mount the floating chat on the existing review page. Open real evidence, edit or deselect proposed questions, preserve saved wording and record the accountant's application when saving the native request.
+- [x] T19 — Serve the main application through root startup, build and migration commands. Preserve the original demo’s separate state and explicit legacy commands.
+- [x] T20 — Exercise the compiled application through sign-in, November sample, real CSV upload, cited follow-ups, privacy inspection, editable draft and session restoration. Record the provider and results in the [acceptance walkthrough](quickstart.md).

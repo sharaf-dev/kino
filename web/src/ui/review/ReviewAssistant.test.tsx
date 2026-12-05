@@ -85,7 +85,7 @@ test("reviews settled evidence once and retries using the same request ID", asyn
 test("shows proof-first next steps with or without a conversation and does not start a review", async () => {
   const user = userEvent.setup();
   let thread: AssistantThread = { revision: 2, evidenceKey: "proof-only", messages: [], earlierMessages: [] };
-  const fetcher = vi.fn((_path: string, _options: RequestInit) => Promise.resolve(Response.json(thread)));
+  const fetcher = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(thread)));
   vi.stubGlobal("fetch", fetcher);
   const props = {
     snapshot: { ...snapshot, files: pendingReviewExample.files },
@@ -101,7 +101,7 @@ test("shows proof-first next steps with or without a conversation and does not s
   expect(await screen.findByText("Hi! 👋 I can help.")).toBeVisible();
   expect(screen.getByText(guidance)).toBeVisible();
   expect(screen.queryByRole("button", { name: "Review this month" })).toBeNull();
-  expect(fetcher.mock.calls.map(([, options]) => options.method ?? "GET")).toEqual(["GET", "GET"]);
+  expect(fetcher.mock.calls.map(([, options]) => options?.method ?? "GET")).toEqual(["GET", "GET"]);
 });
 
 test("seeds open lines and appends only explicitly selected missing questions to a saved draft", () => {

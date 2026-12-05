@@ -5,13 +5,19 @@ Follow the [root setup instructions](../../README.md) to run the application aga
 1. Open the smiling button before importing. Ask what Kino can do using **Enter** to send. Try a meeting-agenda request and check that Kino explains its scope and suggests how to get started with the month. Use **Shift+Enter** to add a second line to a question and send it with the button.
 2. Load Seng Hin Trading’s November sample. Confirm 38 bank rows, 48 documents, five open rows and four warning types.
 3. Ask about the two RM 1,180 payments, open both rows and their invoice, and ask what to request about the same payments.
-4. Ask about the RM 2,400 Ah Seng payment, edit a proposed question, remove another, and apply the draft twice. Inspect the saved items and single application activity entry.
+4. Ask about the RM 2,400 Ah Seng payment, edit a proposed question, deselect another, and select **Use draft**. Save in the existing client request editor. Reload and reopen the request to verify the edit and removal. Opening the proposal again must preserve saved wording and omissions.
 5. Change company or evidence while a response is pending. Verify that the previous run cannot appear in the new workspace.
 6. Upload synthetic statement and proof, retrieve the authorized original, and compare the refreshed checker results. Inspect the privacy preview and try provider failure and retry.
 
 Run the documented automated suites and Worker build. Live-model checks use a configured server-side key and synthetic data.
 
-## Nemotron verification on 5 December 2026
+## Signed-in review application
+
+The authenticated application uses its existing review records and original-file routes. Both compiled Chromium scenarios passed with a simulated provider. The November walkthrough opened the two Soon Lee bank lines and the original invoice, checked the Ah Seng quotation link and masked context, edited one proposal, omitted another, and reopened the saved draft after reloading. A fresh sign-in restored the chat. A separate scenario uploaded a synthetic one-row CIMB CSV, observed the automatic review, and saved an edited request.
+
+A live Chromium run with NVIDIA-hosted Inkling 2 Small verified the November review, both cited follow-ups, the masked privacy preview and the saved edits. The web suite passed 137 tests and the original regression suite passed 59. D1 regressions cover changing the selected workspace before and during a provider call, draft-only revisions, provider errors, retry and scoped cleanup. See the [root guide](../../README.md#verify-the-assistant) for repeatable commands.
+
+## Standalone prototype verification on 5 December 2026
 
 The production Worker built and the TypeScript check passed. Four browser scenarios covered local help, stale responses, draft conflicts, manual review and sign-off. The compiled Worker suite exercised the November UI, D1 records, R2 originals, masking and draft persistence with a simulated NVIDIA endpoint. Run it with `npx playwright test --config e2e/worker.config.js` after `npm run build`.
 

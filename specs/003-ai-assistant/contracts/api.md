@@ -1,5 +1,7 @@
 # Workspace and assistant contract
 
+For the current signed-in application, use the [review assistant HTTP contract](review-integration.md). The provider protocol is shared. Workspace routes documented below also describe the retained standalone demo.
+
 ## NVIDIA developer endpoint
 
 The Worker sends a bearer-authenticated POST to `https://integrate.api.nvidia.com/v1/chat/completions` with the default demo model `thinkingmachines/inkling-2-small`, masked messages, bounded output and `stream:false`. Credentials come from `NVIDIA_API_KEY`. An optional server-side `NVIDIA_MODEL` selects Inkling or the approved free `nvidia/nemotron-3.5-lightning-30b-a3b` and `nvidia/nemotron-3.5-super-vl-120b-a12b` endpoints. Inkling requests use `reasoning_effort: "low"`. Reject other configured identifiers before sending a request. Use the free developer endpoint for the synthetic demo. Show service limits with a retry control.

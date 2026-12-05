@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { pbkdf2Sync, randomBytes } from "node:crypto";
 import { glob, readFile, readdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,8 +63,13 @@ function checkIds(field, records) {
   }
 }
 
-export async function startWorker() {
-  const config = fileURLToPath(new URL("../dist/server/wrangler.json", import.meta.url));
+export async function startWorker({ integrated = false, live = false } = {}) {
+  const project = new URL(integrated ? "../web/" : "../", import.meta.url);
+  const config = fileURLToPath(new URL("dist/server/wrangler.json", project));
+  const password = randomBytes(24).toString("base64url");
+  const salt = randomBytes(16);
+  const verifier = ["pbkdf2-sha256", "100000", salt.toString("hex"), pbkdf2Sync(password, salt, 100_000, 32, "sha256").toString("hex")].join("$");
+  if (live && !process.env.NVIDIA_API_KEY) throw new Error("Set NVIDIA_API_KEY for live verification.");
   const { workerOptions, main } = await unstable_getMiniflareWorkerOptions(config);
   const modulesRoot = dirname(main);
   const modules = [{ type: "ESModule", path: main }];
@@ -78,8 +84,18 @@ export async function startWorker() {
     port: 0,
     modules,
     modulesRoot,
-    bindings: { KINO_ACCOUNTANT_USER_ID: accountant, NVIDIA_API_KEY: "synthetic-browser-key" },
+    bindings: {
+      ...(integrated ? { KINO_USERNAME: accountant, KINO_PASSWORD_HASH: verifier, KINO_WORKSPACE_ID: accountant } : { KINO_ACCOUNTANT_USER_ID: accountant }),
+      NVIDIA_API_KEY: live ? process.env.NVIDIA_API_KEY : "synthetic-browser-key",
+    },
     outboundService: async (request) => {
+      if (live) {
+        const url = new URL(request.url);
+        assert.ok(url.href === "https://integrate.api.nvidia.com/v1/chat/completions" ||
+          (url.origin === "https://api.nvcf.nvidia.com" && /^\/v2\/nvcf\/exec\/status\/[a-f0-9-]+$/i.test(url.pathname)));
+        return fetch(request.url, { method: request.method, headers: request.headers, redirect: "error",
+          body: request.method === "POST" ? await request.arrayBuffer() : undefined });
+      }
       assert.equal(request.url, "https://integrate.api.nvidia.com/v1/chat/completions");
       assert.equal(request.method, "POST");
       assert.equal(request.headers.get("authorization"), "Bearer synthetic-browser-key");
@@ -204,13 +220,13 @@ export async function startWorker() {
   try {
     const url = await worker.ready;
     const db = await worker.getD1Database("DB");
-    const directory = new URL("../drizzle/", import.meta.url);
+    const directory = new URL("drizzle/", project);
     const migrations = (await readdir(directory)).filter((file) => file.endsWith(".sql")).sort();
     for (const file of migrations) {
       const source = await readFile(new URL(file, directory), "utf8");
       await db.batch(source.split("--> statement-breakpoint").map((sql) => sql.trim()).filter(Boolean).map((sql) => db.prepare(sql)));
     }
-    return { url, providerCalls, stop: () => worker.dispose() };
+    return { url, password, providerCalls, stop: () => worker.dispose() };
   } catch (error) {
     await worker.dispose();
     throw error;

@@ -1,5 +1,7 @@
 # Hosted assistant implementation plan
 
+The current implementation integrates the shared NVIDIA assistant into the authenticated review application under `web/`. The [review integration contract](contracts/review-integration.md) covers its routes, authoritative data and acceptance criteria. The original standalone application described below remains available for compatibility.
+
 The feature adds the accountant’s assistant to the React workspace and exposes Next.js App Router handlers through the Sites Worker. Initial Setup and Month-End Review supply the access rules, sample, and checker. This branch supplies the minimum workspace, import, evidence-detail and request-editor surfaces needed to exercise the assistant through a normal application entry point.
 
 ## Delivery
