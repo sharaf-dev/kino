@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReviewClient, ReviewErrorResponse, ReviewLineDetail, ReviewSnapshot, RevisionReceipt } from "../../review/contract";
+import { DecisionEditor } from "./DecisionEditor";
+import { AssumptionsList } from "./AssumptionsList";
 import { ReviewQueue } from "./ReviewQueue";
 import { LineReview } from "./LineReview";
 
@@ -26,6 +28,19 @@ export function ReviewTools({ snapshot, client, onRevisionChange }: ReviewToolsP
     alive.current = true;
     return () => { alive.current = false; lineRead.current?.abort(); };
   }, []);
+
+  const inspectedId = detail?.row.id;
+  const inspectedRevision = detail?.revision;
+  useEffect(() => {
+    if (!inspectedId || inspectedRevision === undefined || inspectedRevision >= snapshot.revision) return;
+    const controller = new AbortController();
+    void client.readLine({ scope: { companyId: snapshot.companyId, period: snapshot.period }, lineId: inspectedId, signal: controller.signal }).then(result => {
+      if (controller.signal.aborted) return;
+      if (result.ok) setDetail(result.data);
+      else { setError(errorMessage(result.error)); setDetail(null); }
+    });
+    return () => controller.abort();
+  }, [client, snapshot.companyId, snapshot.period, snapshot.revision, inspectedId, inspectedRevision]);
 
   async function openLine(lineId: string) {
     lineRead.current?.abort();
@@ -65,6 +80,10 @@ export function ReviewTools({ snapshot, client, onRevisionChange }: ReviewToolsP
     {error && <p role="alert">{error}</p>}
     {loadingLine && <p role="status">Opening transaction…</p>}
     {snapshot.rows.length > 0 && <ReviewQueue rows={snapshot.rows} summary={snapshot.summary} onReview={id => void openLine(id)} />}
-    {detail && <LineReview scope={snapshot} detail={detail} readOriginal={client.readOriginal} onClose={() => setDetail(null)} />}
+    <AssumptionsList rows={snapshot.rows} />
+    {detail && <LineReview scope={snapshot} detail={detail} readOriginal={client.readOriginal} onClose={() => setDetail(null)}>
+      <DecisionEditor scope={snapshot} detail={detail} commands={client} canEdit={snapshot.allowedActions.editLines}
+        onChange={receipt => { setDetail(receipt.line); onRevisionChange(receipt); }} />
+    </LineReview>}
   </>;
 }
