@@ -204,7 +204,7 @@ function completedUpload(row: UploadTracking): ReviewResult<ProofReceipt | Stage
     return { ok: true, data: JSON.parse(row.result) as ProofReceipt };
   }
   if (row.kind === "statement" && ["validating", "awaiting_confirmation", "applied", "failed", "cancelled"].includes(row.state)) {
-    if (row.error && (JSON.parse(row.error) as ReviewError).code === expired.code) return fail(expired);
+    if (row.error && (JSON.parse(row.error) as ReviewError).message === expired.message) return fail(expired);
     return { ok: true, data: { operationId: row.operationId } };
   }
   return null;

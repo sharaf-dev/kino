@@ -145,6 +145,28 @@ export function prepareReviewSummary(db: D1Database, scope: StoredReviewScope) {
   `).bind(scope.ownerId, scope.companyId, scope.period);
 }
 
+function prepareCarryReviewRecompute(db: D1Database, scope: StoredReviewScope) {
+  // Recomputes can only publish against the exact revision they read. Keep the newest
+  // unsettled work actionable after a different publication changes that revision.
+  return db.prepare(`
+    INSERT INTO review_check_jobs
+      (owner_id, company_id, period, job_id, kind, input_revision, input_generation, status, attempt, last_error)
+    SELECT j.owner_id, j.company_id, j.period, ?4, 'recompute', m.revision + 1, j.input_generation,
+      CASE WHEN j.status = 'failed' THEN 'failed' ELSE 'queued' END, j.attempt, j.last_error
+    FROM review_months AS m
+    JOIN review_check_jobs AS j ON j.owner_id = m.owner_id AND j.company_id = m.company_id
+      AND j.period = m.period AND j.input_generation = m.statement_generation AND j.kind = 'recompute'
+    WHERE m.owner_id = ?1 AND m.company_id = ?2 AND m.period = ?3 AND m.signed_at IS NULL
+      AND j.input_revision = (
+        SELECT max(latest.input_revision) FROM review_check_jobs AS latest
+        WHERE latest.owner_id = j.owner_id AND latest.company_id = j.company_id AND latest.period = j.period
+          AND latest.input_generation = j.input_generation AND latest.kind = 'recompute'
+      )
+      AND j.input_revision <= m.revision AND j.status IN ('queued', 'running', 'failed')
+    ON CONFLICT DO NOTHING
+  `).bind(scope.ownerId, scope.companyId, scope.period, crypto.randomUUID());
+}
+
 export type ReviewOperationRecord = Pick<ReviewOperationRow,
   "operationId" | "idempotencyKey" | "payloadFingerprint" | "kind" | "state"
     | "targetSlotId" | "expectedPredecessorId" | "expectedGeneration" | "batchId" | "itemId"
@@ -327,6 +349,7 @@ export async function publishReviewMutation<T extends object = Record<never, nev
       ...conditions.map((condition, i) => prepareCondition(db, condition, `kino_review_guard_${i}_`)),
       ...(publication.statements ?? []),
       prepareReviewSummary(db, scope),
+      prepareCarryReviewRecompute(db, scope),
       bump,
     ];
     if (operation) statements.push(prepareOperationReceipt(db, scope, operation));
