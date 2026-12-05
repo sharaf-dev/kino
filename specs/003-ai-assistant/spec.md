@@ -1,6 +1,6 @@
 # Kino AI assistant
 
-**Status** Implemented on `ai-assistant`. The final live-provider walkthrough is pending model quota.
+**Status** NVIDIA free developer endpoint selected for `ai-assistant`. See the [verification guide](quickstart.md) for results.
 
 **Branch** `ai-assistant`
 
@@ -34,7 +34,7 @@ The active company, review period, recorded evidence, and accountant access come
 
 - The hosted application authorizes the designated accountant and resolves the active company, month, and evidence revision on the server. Cloudflare D1 holds the authoritative records. Supporting-file links resolve through the authorized access path to Cloudflare R2.
 - Automatic reviews and chat share the assistant endpoint. Its three read-only capabilities summarize the month, list open exceptions, and inspect transaction evidence. Every returned transaction and document reference must belong to the active authorized workspace and be verified before display.
-- Keep the OpenAI key on the server, use a configurable Responses API model, and keep request contents and credentials out of application logs. The demo uses synthetic records. Mask personal names and account numbers in model-bound chat and evidence. **What the AI sees** shows the masked context and identifies locally answered questions.
+- Route model-backed reviews, questions, and editable requests through NVIDIA’s free developer endpoint with a server-side `NVIDIA_API_KEY`. Use Nemotron 3.5 Lightning (`nvidia/nemotron-3.5-lightning-30b-a3b`) by default. The optional `NVIDIA_MODEL` setting can select the free Nemotron 3.5 Super endpoint. A rate or access limit must surface in the chat. Keep request contents and credentials out of application logs. The demo uses synthetic records. Mask personal names and account numbers in model-bound chat and evidence. **What the AI sees** shows the masked context and identifies locally answered questions.
 - Switching company or period, or changing evidence during a run, discards a stale result. Provider failures leave imports, matching, and manual review available and expose a retry control.
 
 ## Acceptance checks

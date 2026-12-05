@@ -1,5 +1,17 @@
 # Workspace and assistant contract
 
+## NVIDIA developer endpoint
+
+The Worker sends a bearer-authenticated POST to `https://integrate.api.nvidia.com/v1/chat/completions` with the default demo model `nvidia/nemotron-3.5-lightning-30b-a3b`, masked messages, bounded output and `stream:false`. Credentials come from `NVIDIA_API_KEY`. An optional server-side `NVIDIA_MODEL` selects Lightning or the approved free `nvidia/nemotron-3.5-super-vl-120b-a12b` endpoint. Reject other configured identifiers before sending a request. Use the free developer endpoint for the synthetic demo. Show service limits with a retry control.
+
+- Topic classification sees only the latest masked question and yields a validated topic.
+- Expose exactly three native read-only functions. The count tools `workspace_summary` and `list_open_exceptions` take empty objects. The filters for `inspect_evidence` are arrays of transaction IDs, document IDs, party aliases, dates and amounts. Validate tool names, arguments and call IDs before running a lookup. Return results using the matching tool-call identifier. Review can start with the server’s open-exceptions result.
+- A final answer requires an actual lookup result, four fields (`answer`, `transactionIds`, `documentIds`, `draftItems`) and a complete, non-refused assistant response. Validate evidence references and open draft rows against the current workspace. Bound retries, time, response size and calls.
+- The privacy preview records the NVIDIA provider, selected model and exact masked messages for every outbound model request. Preserve prior saved previews and the local response indicator.
+- If NVIDIA returns 202 with a valid request UUID, bounded status polls may retrieve that invocation from NVIDIA’s fixed Cloud Functions result endpoint. Redirects and provider-supplied status URLs never determine the credential destination.
+
+## Browser endpoints
+
 Every endpoint requires the designated Sites accountant. JSON errors have an `error` string. Use HTTP 400 for invalid input, 401/403 for denied access, 404 for unavailable scoped records, 409 for stale state or a concurrent run, and 429/502/503/504 for provider failures. Financial records and conversation history supplied by a client are never authoritative.
 
 - `GET /api/workspace` returns the snapshot. All successful writes below also return a fresh snapshot.

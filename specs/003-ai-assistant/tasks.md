@@ -8,3 +8,8 @@ Use the shared [API contract](contracts/api.md) and [data model](data-model.md) 
 - [x] T04 — Accountant interface. Browser checks cover the floating launcher, imports, editable proposals, replacement statements, concurrent drafts, and selection changes. A separate browser suite exercises the compiled Worker and real local D1/R2 through the entire review and request flow with a simulated outbound provider.
 
 Each task received independent review and its own implementation commit. The [acceptance walkthrough](quickstart.md) records the live-provider result separately.
+
+## NVIDIA developer endpoint
+
+- [ ] T05 — Switch the provider and configuration to NVIDIA’s free Nemotron 3.5 Lightning endpoint. Own `backend/assistant/`, `.env.example`, `cloudflare-env.d.ts` and `tests/assistant.test.js`. Follow the [exchange contract](contracts/api.md). Verify the three evidence lookups, valid multi-turn results, correct host and credentials, masking, provider failures and unavailable credentials.
+- [ ] T06 — Verify the Worker integration. Own `e2e/` and the root README. Update the provider fixture and local setup against the [exchange contract](contracts/api.md). Verify the November workflow through the compiled Worker, with the real application, D1, R2 and scoped original-file routes.
