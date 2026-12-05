@@ -1,53 +1,27 @@
-import { env } from "cloudflare:workers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import {
-  chatGPTSignInPath,
-  getChatGPTUser,
-  type ChatGPTUser,
-} from "../../../app/chatgpt-auth";
+import { loginPath } from "../../workspace/login";
+import { getSession, SESSION_COOKIE_NAME, type KinoSession } from "../session";
 
-type AccountantAccess =
-  | { status: "authorized"; accountant: ChatGPTUser }
-  | { status: "sign-in-required" }
-  | { status: "setup-required"; userId: string }
-  | { status: "access-denied" };
-
-async function getAccountantAccess(): Promise<AccountantAccess> {
-  const accountant = await getChatGPTUser();
-  if (!accountant) return { status: "sign-in-required" };
-
-  const designatedId = env.ACCOUNTANT_USER_ID;
-  if (!designatedId) return { status: "setup-required", userId: accountant.userId };
-  if (accountant.userId !== designatedId) {
-    return { status: "access-denied" };
-  }
-
-  return { status: "authorized", accountant };
+async function getAccountant() {
+  const cookieJar = await cookies();
+  return getSession(cookieJar.get(SESSION_COOKIE_NAME)?.value);
 }
 
-export async function requireAccountantPage(
-  returnTo: string,
-): Promise<Exclude<AccountantAccess, { status: "sign-in-required" }>> {
-  const access = await getAccountantAccess();
-  if (access.status === "sign-in-required") {
-    redirect(chatGPTSignInPath(returnTo));
-  }
-
-  return access;
+export async function requireAccountantPage(returnTo: string): Promise<KinoSession> {
+  const accountant = await getAccountant();
+  if (!accountant) redirect(loginPath(returnTo));
+  return accountant;
 }
 
 export async function withAccountantApi(
-  handle: (accountant: ChatGPTUser) => Response | Promise<Response>,
+  handle: (accountant: KinoSession) => Response | Promise<Response>,
 ): Promise<Response> {
-  const access = await getAccountantAccess();
-  if (access.status === "authorized") return handle(access.accountant);
+  const accountant = await getAccountant();
+  if (accountant) return handle(accountant);
 
-  const signInRequired = access.status === "sign-in-required";
   return Response.json(
-    { error: { code: signInRequired ? "SIGN_IN_REQUIRED" : "ACCESS_DENIED" } },
-    {
-      status: signInRequired ? 401 : 403,
-      headers: { "Cache-Control": "private, no-store" },
-    },
+    { error: { code: "SIGN_IN_REQUIRED" } },
+    { status: 401, headers: { "Cache-Control": "private, no-store" } },
   );
 }

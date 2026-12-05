@@ -1,8 +1,7 @@
-import { env } from "cloudflare:workers";
-import { headers } from "next/headers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceStore } from "../workspace/contract";
 import { makeSnapshot } from "../workspace/testing/snapshot";
+import { getSession } from "./session";
 import {
   createCompanyResponse,
   editCompanyResponse,
@@ -10,8 +9,8 @@ import {
   selectCompanyResponse,
 } from "./workspace";
 
-vi.mock("cloudflare:workers", () => ({ env: {} }));
-vi.mock("next/headers", () => ({ headers: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: async () => new Map() }));
+vi.mock("./session", () => ({ SESSION_COOKIE_NAME: "kino_session", getSession: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 const site = "https://kino.example";
@@ -43,13 +42,7 @@ async function expectJson(response: Response, status: number, body: unknown) {
 }
 
 beforeEach(() => {
-  env.ACCOUNTANT_USER_ID = ownerId;
-  vi.mocked(headers).mockResolvedValue(new Headers({
-    "oai-authenticated-user-id": ownerId,
-    "oai-authenticated-user-email": "accountant@example.test",
-    "oai-authenticated-user-full-name": "Demo%20Accountant",
-    "oai-authenticated-user-full-name-encoding": "percent-encoded-utf-8",
-  }));
+  vi.mocked(getSession).mockResolvedValue({ userId: ownerId, displayName: "Demo Accountant" });
 });
 
 describe("workspace responses", () => {
@@ -171,19 +164,18 @@ describe("workspace responses", () => {
     const edit = vi.fn();
     const select = vi.fn();
     const invalidRequest = request("{", { origin: "https://other.example" });
-    vi.mocked(headers).mockResolvedValueOnce(new Headers());
+    vi.mocked(getSession).mockResolvedValue(null);
 
     await expectJson(await readWorkspaceResponse(read), 401, {
       error: { code: "SIGN_IN_REQUIRED" },
     });
 
-    env.ACCOUNTANT_USER_ID = "different-accountant";
     for (const response of [
       await createCompanyResponse(invalidRequest, create),
       await editCompanyResponse(invalidRequest, "primary", edit),
       await selectCompanyResponse(invalidRequest, select),
     ]) {
-      await expectJson(response, 403, { error: { code: "ACCESS_DENIED" } });
+      await expectJson(response, 401, { error: { code: "SIGN_IN_REQUIRED" } });
     }
 
     expect(read).not.toHaveBeenCalled();

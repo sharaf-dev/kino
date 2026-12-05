@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { ChatGPTUser } from "../../app/chatgpt-auth";
 import type {
   FieldErrors,
   WorkspaceData,
@@ -8,6 +7,7 @@ import type {
 } from "../workspace/contract";
 import { withAccountantApi } from "./access/accountant";
 import { createCompanySchema, editCompanySchema } from "./profile-input";
+import type { KinoSession } from "./session";
 
 const selectionSchema = z.object({
   companyId: z.string().trim().min(1, "Select a company."),
@@ -27,7 +27,7 @@ function failure(status: number, error: WorkspaceError) {
   return json({ error }, status);
 }
 
-function snapshotResponse(accountant: ChatGPTUser, data: WorkspaceData, status = 200) {
+function snapshotResponse(accountant: KinoSession, data: WorkspaceData, status = 200) {
   const {
     companies,
     selection: { companyId, period },
@@ -44,7 +44,7 @@ function snapshotResponse(accountant: ChatGPTUser, data: WorkspaceData, status =
   }, status);
 }
 
-function authorizedResponse(handle: (accountant: ChatGPTUser) => Promise<Response>) {
+function authorizedResponse(handle: (accountant: KinoSession) => Promise<Response>) {
   return withAccountantApi(async (accountant) => {
     try {
       return await handle(accountant);
@@ -57,7 +57,7 @@ function authorizedResponse(handle: (accountant: ChatGPTUser) => Promise<Respons
 function writeResponse<Input>(
   request: Request,
   schema: z.ZodType<Input, z.ZodTypeDef, unknown>,
-  handle: (accountant: ChatGPTUser, input: Input) => Promise<Response>,
+  handle: (accountant: KinoSession, input: Input) => Promise<Response>,
 ) {
   return authorizedResponse(async (accountant) => {
     if (request.headers.get("origin") !== new URL(request.url).origin) {

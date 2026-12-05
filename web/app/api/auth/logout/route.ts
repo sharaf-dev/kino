@@ -1,10 +1,13 @@
-import { NextRequest } from "next/server";
 import { revokeSession, SESSION_COOKIE_NAME } from "../../../../src/server/session";
 import { authError, authRedirect, isSameOrigin, sessionCookie } from "../response";
 
+const sessionCookiePrefix = `${SESSION_COOKIE_NAME}=`;
+
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOrigin(request)) return authError(403, "Sign-out request rejected.");
-  const token = new NextRequest(request).cookies.get(SESSION_COOKIE_NAME)?.value;
+  const cookie = request.headers.get("cookie")?.split(";").map((part) => part.trim())
+    .findLast((part) => part.startsWith(sessionCookiePrefix));
+  const token = cookie?.slice(sessionCookiePrefix.length);
   if (token) {
     try {
       await revokeSession(token);

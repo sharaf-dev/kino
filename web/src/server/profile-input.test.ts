@@ -1,14 +1,13 @@
-import { env } from "cloudflare:workers";
-import { headers } from "next/headers";
 import { beforeEach, expect, test, vi } from "vitest";
 import { PATCH } from "../../app/api/companies/[id]/route";
 import { POST } from "../../app/api/companies/route";
 import { makeSnapshot } from "../workspace/testing/snapshot";
 import { createCompanySchema, editCompanySchema } from "./profile-input";
+import { getSession } from "./session";
 import { createCompany, editCompany } from "./store/profiles";
 
-vi.mock("cloudflare:workers", () => ({ env: {} }));
-vi.mock("next/headers", () => ({ headers: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: async () => new Map() }));
+vi.mock("./session", () => ({ SESSION_COOKIE_NAME: "kino_session", getSession: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("./store/profiles", () => ({ createCompany: vi.fn(), editCompany: vi.fn() }));
 
@@ -35,11 +34,7 @@ function patch(body: object, companyId = "primary") {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  env.ACCOUNTANT_USER_ID = ownerId;
-  vi.mocked(headers).mockResolvedValue(new Headers({
-    "oai-authenticated-user-id": ownerId,
-    "oai-authenticated-user-email": "accountant@example.test",
-  }));
+  vi.mocked(getSession).mockResolvedValue({ userId: ownerId, displayName: snapshot.accountant.displayName });
 });
 
 test("trims profile fields before validating length and preserves punctuation in valid fields", () => {
@@ -110,16 +105,16 @@ test("PATCH uses the URL ID and maps success, unknown targets and stale versions
   ]);
 });
 
-test("both profile routes deny signed-out or wrong-account requests before writes", async () => {
-  vi.mocked(headers).mockResolvedValue(new Headers());
-  expect((await POST(apiRequest("POST", { ...profile, id }))).status).toBe(401);
-  expect((await patch({ ...profile, version: 1 })).status).toBe(401);
-  vi.mocked(headers).mockResolvedValue(new Headers({
-    "oai-authenticated-user-id": "another-account",
-    "oai-authenticated-user-email": "accountant@example.test",
-  }));
-  expect((await POST(apiRequest("POST", { ...profile, id }))).status).toBe(403);
-  expect((await patch({ ...profile, version: 1 })).status).toBe(403);
+test("both profile routes deny signed-out requests before writes", async () => {
+  vi.mocked(getSession).mockResolvedValue(null);
+  for (const response of [
+    await POST(apiRequest("POST", { ...profile, id })),
+    await patch({ ...profile, version: 1 }),
+  ]) {
+    expect(response.status).toBe(401);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.json()).toEqual({ error: { code: "SIGN_IN_REQUIRED" } });
+  }
   expect(createCompany).not.toHaveBeenCalled();
   expect(editCompany).not.toHaveBeenCalled();
 });

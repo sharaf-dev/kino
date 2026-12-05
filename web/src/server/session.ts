@@ -15,6 +15,8 @@ type AuthResult =
   | { status: "ok"; token: string }
   | { status: "invalid" | "limited" | "unavailable" };
 
+export type KinoSession = { userId: string; displayName: string };
+
 function configuredAccount() {
   const { KINO_USERNAME: username, KINO_PASSWORD_HASH: passwordHash, KINO_WORKSPACE_ID: userId } = env;
   const parsed = passwordHash?.match(hashFormat);
@@ -95,7 +97,7 @@ export async function authenticate(username: string, password: string, clientKey
   }
 }
 
-export async function getSession(token?: string | null): Promise<{ userId: string; displayName: string } | null> {
+export async function getSession(token?: string | null): Promise<KinoSession | null> {
   const account = configuredAccount();
   const db = env.DB;
   if (!account || !db || !token || !tokenFormat.test(token) || token.length !== 64) return null;

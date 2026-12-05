@@ -37,23 +37,6 @@
   padding: 28px 34px 45px;
 }
 
-.denied {
-  min-height: 100dvh;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 0.5rem;
-  padding: 1rem;
-  background: #f5f8f6;
-  color: #162521;
-  text-align: center;
-}
-
-.denied h1 {
-  font-size: 1.8rem;
-  font-weight: 720;
-}
-
 @media (max-width: 1050px) {
   .shell { grid-template-columns: 194px minmax(0, 1fr); }
   .content, .header { padding-inline: 20px; }

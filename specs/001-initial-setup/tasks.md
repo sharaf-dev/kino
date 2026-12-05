@@ -51,7 +51,7 @@ Tasks marked [P] can run beside another ready task after their prerequisites lan
 
 ## Phase 6 — Release verification
 
-- [ ] T019 Validate the integrated feature with `web/package.json` scripts and record dated, anonymized results against SC-001–004 in `specs/001-initial-setup/quickstart.md`. Run the complete unit suite, Worker build, local matrix, keyboard walkthrough, hosted private-account checks and five timed accountant walkthroughs. Record actual counts, timings, environment and outstanding checks if access or participants are unavailable. Close the task when the acceptance thresholds are demonstrated. Verify the release exposes only the planned authenticated pages and data routes. Upload and review-specific checks belong to feature 002.
+- [ ] T019 Validate the integrated feature with `web/package.json` scripts and record dated, anonymized results against SC-001–004 in `specs/001-initial-setup/quickstart.md`. Run the complete unit suite, Worker build, local matrix, keyboard walkthrough, hosted Kino login, logout and protected-route checks and five timed accountant walkthroughs. Record actual counts, timings, environment and outstanding checks if access or participants are unavailable. Close the task when the acceptance thresholds are demonstrated. Verify the release exposes only the planned authenticated pages and data routes. Upload and review-specific checks belong to feature 002.
 
 ## Dependency graph and parallel dispatch
 
@@ -87,4 +87,4 @@ The owner approved option A. T004, T010, T011 and their initial verification abo
 
 - [X] T020 [P] [US1] Implement credentials, rate limiting, revocable sessions, additive D1 migration and unit checks in `web/src/server/session.ts`, `web/db/schema.ts`, `web/drizzle/` and `web/cloudflare-env.d.ts`. Verify expiry, rotation and preservation of prior owner keys.
 - [X] T021 [P] [US1] Implement the login page and same-origin form handlers under `web/app/login/` and `web/app/api/auth/`; integrate logout and session-expiry navigation in `web/src/ui/workspace/`. Test redirects, cookie flags, failures and logout.
-- [ ] T022 [US1] Replace the Sites identity guard in `web/src/server/access/accountant.ts`, wire page/API consumers and update affected tests. Verify protected data stays inaccessible without Kino credentials, provision secrets, deploy and verify publicly reachable login and authenticated workspace access.
+- [X] T022 [US1] Replace the Sites identity guard in `web/src/server/access/accountant.ts`, wire page/API consumers and update affected tests. Verify protected data stays inaccessible without Kino credentials, provision secrets, deploy and verify publicly reachable login and authenticated workspace access.

@@ -4,6 +4,12 @@ Run these checks after implementation. Commands assume the portable Sites Vinext
 
 ## Local setup
 
+For a local preview, generate a verifier for a separate local password. This command prints only the verifier. Copy it into the ignored `web/.dev.vars` alongside `KINO_USERNAME` and `KINO_WORKSPACE_ID`. For a preview upgraded from the starter's original synthetic account, set the workspace key to `local_seedy`.
+
+```sh
+python3 -c 'import getpass, hashlib, secrets; salt=secrets.token_bytes(16); value=getpass.getpass("Local password: "); print("pbkdf2-sha256$100000$"+salt.hex()+"$"+hashlib.pbkdf2_hmac("sha256", value.encode(), salt, 100000).hex())'
+```
+
 From the repository root:
 
 ```sh
@@ -50,3 +56,11 @@ Validated the integrated Initial Setup source at `52b0186` on macOS 26.5.1 with 
 The production route manifest listed the root redirect, `/month-end-review`, `/company-setup`, `GET /api/workspace`, `POST /api/companies`, `PATCH /api/companies/{id}` and `PATCH /api/workspace/selection`. Both signed-out workspace pages redirected to sign-in locally and all four signed-out data operations returned HTTP 401 with private, no-store responses containing only the typed error. Sample unplanned routes returned HTTP 404. The Worker artifact included the `DB` binding and zero R2 buckets. Tracked application code and synthetic fixtures showed no credentials or private client contact data. Local environment files and Wrangler state are ignored.
 
 The [owner-private Site](https://kino-accountant-workspace.foggycoral11.chatgpt.site) deployed successfully from the integrated source. Its D1 admin overview showed all three workspace tables. A signed-out direct `GET /api/workspace` returned HTTP 401 on December 5. Hosted interactive checks for the designated accountant and a different signed-in account remain pending. Hosted verification requires the designated accountant's site-scoped ID, including for returning from a second browser with the same saved selection.
+
+## Public Kino login release, 2026-12-05
+
+The public [Kino login](https://kino-accountant-workspace.foggycoral11.chatgpt.site/login) was verified after deploying the session guard and additive D1 migration. The existing workspace retained its owner key. Production uses the three KINO settings documented above.
+
+The full unit suite passed 119 tests across 22 files. TypeScript, lint and the Worker build passed. A hosted check caught an exception when logout reconstructed a Worker request. Logout now reads the session cookie from the request headers, and the route tests include a streamed POST regression.
+
+Before and after enabling the public audience, hosted HTTP checks confirmed that the login form was reachable, a direct protected page redirected to login, and all four workspace API operations returned 401 without a session. Incorrect credentials failed. Correct credentials opened the workspace, logout succeeded and replay of the revoked cookie returned 401. A fresh Chrome session also verified the complete public sign-in, Month-end review and sign-out flow without a ChatGPT session. The five timed accountant walkthroughs in SC-001 remain outstanding.

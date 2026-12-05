@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 export function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   const headers = new Headers(request.headers);
-  headers.set("x-kino-workspace-path", pathname + search);
+  headers.set("x-kino-workspace-path", pathname);
 
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Cache-Control", "private, no-store");
@@ -11,5 +11,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/month-end-review", "/company-setup"],
+  matcher: ["/login", "/month-end-review", "/company-setup"],
 };

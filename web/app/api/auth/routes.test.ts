@@ -109,6 +109,38 @@ describe("sign out", () => {
     expect(response.headers.get("set-cookie")).toBe("kino_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure");
   });
 
+  it("reads the exact session cookie without reconstructing a request with a streamed POST body", async () => {
+    const init = {
+      method: "POST",
+      duplex: "half",
+      headers: { origin: site, cookie: `old_kino_session=ignored; kino_session=${token}; kino_session_extra=ignored` },
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("submit=logout"));
+          controller.close();
+        },
+      }),
+    };
+    const request = new Request(`${site}/api/auth/logout`, init);
+    // A request with a locked body cannot be wrapped in a new Request.
+    const reader = request.body!.getReader();
+    try {
+      const response = await logout(request);
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe("/login");
+      expect(revokeSession).toHaveBeenCalledExactlyOnceWith(token);
+    } finally {
+      reader.releaseLock();
+    }
+  });
+
+  it("clears the cookie without revocation when no Kino session cookie is supplied", async () => {
+    const response = await submitLogout(site, `old_kino_session=${token}`);
+    expect(response.status).toBe(303);
+    expect(response.headers.get("set-cookie")).toContain("kino_session=; Max-Age=0");
+    expect(revokeSession).not.toHaveBeenCalled();
+  });
+
   it("rejects cross-origin logout before revocation", async () => {
     const response = await submitLogout("https://other.example");
     expect(response.status).toBe(403);

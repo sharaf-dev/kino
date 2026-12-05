@@ -1,13 +1,12 @@
-import { env } from "cloudflare:workers";
-import { headers } from "next/headers";
 import { beforeEach, expect, test, vi } from "vitest";
+import { getSession } from "../../../../src/server/session";
 import { selectCompany } from "../../../../src/server/store/select";
 import { createWorkspaceClient } from "../../../../src/ui/workspace/client";
 import { makeSnapshot } from "../../../../src/workspace/testing/snapshot";
 import { PATCH } from "./route";
 
-vi.mock("cloudflare:workers", () => ({ env: {} }));
-vi.mock("next/headers", () => ({ headers: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: async () => new Map() }));
+vi.mock("../../../../src/server/session", () => ({ SESSION_COOKIE_NAME: "kino_session", getSession: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("../../../../src/server/store/select", () => ({ selectCompany: vi.fn() }));
 
@@ -15,13 +14,6 @@ const ownerId = "synthetic-owner";
 const requester = "accountant@example.test";
 const site = "https://kino.example";
 const path = "/api/workspace/selection";
-
-function setIdentity(id?: string) {
-  vi.mocked(headers).mockResolvedValue(new Headers(id === undefined ? {} : {
-    "oai-authenticated-user-id": id,
-    "oai-authenticated-user-email": requester,
-  }));
-}
 
 function selectionRequest(body: object) {
   return new Request(new URL(path, site), {
@@ -33,8 +25,7 @@ function selectionRequest(body: object) {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  env.ACCOUNTANT_USER_ID = ownerId;
-  setIdentity(ownerId);
+  vi.mocked(getSession).mockResolvedValue({ userId: ownerId, displayName: requester });
 });
 
 test("the browser sends only companyId and receives the store's period and scoped counts", async () => {
@@ -72,15 +63,13 @@ test("unknown targets return a private 404", async () => {
   expect(selectCompany).toHaveBeenCalledExactlyOnceWith(ownerId, "unknown");
 });
 
-test.each([
-  { id: undefined, status: 401, code: "SIGN_IN_REQUIRED" },
-  { id: "wrong-owner", status: 403, code: "ACCESS_DENIED" },
-])("denies a selection call with $status before contacting the store", async ({ id, status, code }) => {
-  setIdentity(id);
+test("denies a signed-out selection before contacting the store", async () => {
+  vi.mocked(getSession).mockResolvedValue(null);
 
   const response = await PATCH(selectionRequest({ companyId: "meranti" }));
 
-  expect(response.status).toBe(status);
-  expect(await response.json()).toEqual({ error: { code } });
+  expect(response.status).toBe(401);
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(await response.json()).toEqual({ error: { code: "SIGN_IN_REQUIRED" } });
   expect(selectCompany).not.toHaveBeenCalled();
 });
