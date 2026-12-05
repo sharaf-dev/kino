@@ -6,15 +6,23 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "install:ci": "node scripts/install-ci.mjs",
-    "dev": "node scripts/run-framework.mjs dev",
-    "build": "node scripts/run-framework.mjs build",
-    "start": "node scripts/start-local.mjs",
-    "db:generate": "drizzle-kit generate",
-    "test": "node --test tests/*.test.js",
-    "test:browser": "playwright test",
-    "db:migrate": "node scripts/migrate-local.mjs",
-    "preview:worker": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0"
+    "install:ci": "npm --prefix web run install:ci",
+    "dev": "node web/scripts/start-local.mjs dev",
+    "build": "npm --prefix web run build --",
+    "start": "node web/scripts/start-local.mjs preview",
+    "db:generate": "npm --prefix web run db:generate --",
+    "db:migrate": "node web/scripts/start-local.mjs migrate",
+    "preview:worker": "npm start --",
+    "test": "npm --prefix web test --",
+    "test:browser": "playwright test --config e2e/review-assistant.config.js",
+    "legacy:install:ci": "node scripts/install-ci.mjs",
+    "legacy:dev": "node scripts/run-framework.mjs dev",
+    "legacy:build": "node scripts/run-framework.mjs build",
+    "legacy:start": "node scripts/start-local.mjs --port 5174",
+    "legacy:db:migrate": "node scripts/migrate-local.mjs",
+    "legacy:preview:worker": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
+    "legacy:test": "node --test tests/*.test.js",
+    "legacy:test:browser": "playwright test --config playwright.config.js"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
