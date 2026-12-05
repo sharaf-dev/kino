@@ -44,6 +44,7 @@ function sampleData() {
     const i=Number(row.id.slice(1));
     if([2,4,6,7].includes(i)) continue;
     if(i===3) add(row,"Payment voucher",6500,{signed:false,number:"PV-0412"});
+    else if(i===1) add(row,"Supplier invoice",1180);
     else if(i===5) {
       add(row,"Sales invoice",1800);
       add(row,"Sales invoice",2120);
@@ -123,21 +124,28 @@ function parseStatement(text,period="2026-11") {
   const [header,...lines]=csvRows(text.replace(/^\uFEFF/,""));
   const expected=["date","description","reference","moneyout","moneyin","balance"];
   if(!header||header.length!==6||expected.some((key,i)=>norm(header[i])!==key)||!lines.length) throw new Error("Use the six columns shown in the statement template.");
-  const number=value=>Number(value.trim().replace(/,/g,""));
+  const number=value=>{
+    const field=value.trim();
+    if(!field) return 0;
+    if(!/^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(field)) return NaN;
+    return Number(field.replace(/,/g,""));
+  };
   const rows=lines.map((line,i)=>{
     const [date,party,ref,out,income,closing]=line;
     const parsedDate=new Date(date+"T00:00:00Z");
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!date.startsWith(period+"-")||Number.isNaN(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==date)throw new Error("Row "+(i+2)+" needs a valid date in "+period+". Check the selected review month.");
     if(line.length!==6||!party.trim()||!closing.trim()) throw new Error("Check date, description and balance on row "+(i+2)+".");
     const debit=number(out),credit=number(income),balance=number(closing);
-    if(![debit,credit,balance].every(Number.isFinite)||debit<0||credit<0||Boolean(debit)===Boolean(credit)) throw new Error("Enter one valid debit or credit on row "+(i+2)+".");
+    if(![debit,credit,balance].every(value=>Number.isSafeInteger(cash(value)))||debit<0||credit<0||Boolean(debit)===Boolean(credit)) throw new Error("Enter a valid balance and one debit or credit on row "+(i+2)+".");
     return {id:"import"+i,date,party,ref,amount:(cash(credit)-cash(debit))/100,balance,category:"Other"};
   });
   const opening=(cash(rows[0].balance)-cash(rows[0].amount))/100;
   let balance=cash(opening);
   rows.forEach((row,i)=>{
     balance+=cash(row.amount);
-    if(balance!==cash(row.balance)) throw new Error("Running balance does not reconcile on row "+(i+2)+".");
+    if(!Number.isSafeInteger(balance)||balance!==cash(row.balance)) throw new Error("Running balance does not reconcile on row "+(i+2)+".");
   });
   return {rows,opening,closing:balance/100};
 }
+
+export { money, dateLabel, types, categories, safety, fallback, cash, sampleData, check, parseStatement };

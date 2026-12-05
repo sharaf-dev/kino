@@ -1,0 +1,300 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { changeWorkspace, importFile, readFile, readWorkspace, runInWorkspace } from "../backend/workspace.js";
+
+const accountant = "mei";
+const csv = "Date,Description,Reference,Money out,Money in,Balance\n2026-11-03,Hardware Shop,IBG,100,,900\n";
+const pdf = "%PDF-1.4\nSynthetic proof\n";
+
+function setup() {
+  const sqlite = new DatabaseSync(":memory:");
+  const dir = new URL("../drizzle/", import.meta.url);
+  for (const name of readdirSync(dir).filter(file => file.endsWith(".sql")).sort()) {
+    sqlite.exec(readFileSync(new URL(name, dir), "utf8"));
+  }
+  const DB = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          assert.ok(args.length <= 100);
+          assert.ok(args.every(arg => typeof arg !== "string" || Buffer.byteLength(arg, "utf8") < 2_000_000));
+          const statement = sqlite.prepare(sql);
+          return {
+            first: async () => statement.get(...args) ?? null,
+            all: async () => ({ results: statement.all(...args) }),
+            execute: () => ({ meta: { changes: statement.run(...args).changes } }),
+            run: async () => ({ meta: { changes: statement.run(...args).changes } }),
+          };
+        },
+      };
+    },
+    async batch(statements) {
+      sqlite.exec("BEGIN");
+      try {
+        const results = statements.map(statement => statement.execute());
+        sqlite.exec("COMMIT");
+        return results;
+      } catch (error) {
+        sqlite.exec("ROLLBACK");
+        throw error;
+      }
+    },
+  };
+  const objects = new Map();
+  const BUCKET = {
+    async put(key, value) {
+      objects.set(key, value);
+    },
+    async get(key) {
+      return objects.has(key) ? { body: objects.get(key) } : null;
+    },
+    async delete(key) {
+      objects.delete(key);
+    },
+  };
+  return { DB, BUCKET, objects, sqlite, KINO_ACCOUNTANT_USER_ID: accountant };
+}
+
+const scope = ({ company, period, revision, selection, version }) => ({ companyId: company.id, period, revision, selection, version });
+const change = (env, snapshot, command) => changeWorkspace(env, accountant, { ...scope(snapshot), ...command });
+const run = (env, snapshot, command, produce) => runInWorkspace(env, accountant, { ...scope(snapshot), ...command }, produce);
+const read = env => readWorkspace(env, accountant);
+const reject = (promise, status) => assert.rejects(promise, error => error.status === status);
+const result = (draftItems = [], references = {}) => ({ answer: "Check the listed records.", transactionIds: [], documentIds: [], draftItems, privacy: { local: true }, ...references });
+const pending = () => {
+  let resolve;
+  const promise = new Promise(done => { resolve = done; });
+  return { promise, resolve };
+};
+function upload(env, snapshot, { kind = "statement", name = kind === "statement" ? "CIMB.csv" : "proof.pdf", content = kind === "statement" ? csv : pdf, type = kind === "statement" ? "text/csv" : "application/pdf", requestId = "upload-1", ...extra } = {}) {
+  const data = new FormData();
+  for (const [key, value] of Object.entries({ ...scope(snapshot), kind, requestId, ...extra })) data.set(key, String(value));
+  data.set("file", new Blob([content], { type }), name);
+  return importFile(env, accountant, data);
+}
+
+test("November sample is scoped and gives the first Soon Lee payment its supplier invoice", async () => {
+  const env = setup();
+  await reject(readWorkspace(env, "other"), 403);
+  const initial = await read(env);
+  assert.deepEqual(initial.companies.map(company => company.id), ["primary", "meranti", "bayu"]);
+  assert.equal(initial.rows.length, 0);
+  const sample = await change(env, initial, { action: "sample" });
+  assert.equal(sample.rows.length, 38);
+  assert.equal(sample.docs.length, 48);
+  assert.equal(sample.rows.filter(row => row.open).length, 5);
+  const [first, second] = sample.rows.filter(row => row.party === "Soon Lee Industrial");
+  assert.equal(first.documents[0].type, "Supplier invoice");
+  assert.equal(first.documents[0].date, "2026-11-17");
+  assert.deepEqual(second.documents, []);
+  await reject(change(env, sample, { action: "sample" }), 409);
+  const other = await change(env, sample, { action: "select", companyId: "meranti" });
+  assert.equal(other.rows.length, 0);
+  await reject(change(env, other, { action: "sample" }), 400);
+  const returned = await change(env, other, { action: "select", companyId: "primary" });
+  assert.equal(returned.rows.length, 38);
+  assert.notEqual(returned.selection, sample.selection);
+  await reject(change(env, sample, { action: "decision", id: first.id, decision: "assumed", note: "Separate." }), 409);
+});
+
+test("imports retain scoped originals and replay an identical request after publication", async () => {
+  const env = setup();
+  const initial = await read(env);
+  const proof = await upload(env, initial, { kind: "proof" });
+  assert.equal(proof.rows.length, 0);
+  assert.equal(proof.docs[0].confidence, "Needs attention");
+  const query = new URLSearchParams({ companyId: "primary", period: "2026-11" });
+  assert.equal(await (await readFile(env, accountant, proof.docs[0].fileId, query)).text(), pdf);
+  await reject(readFile(env, accountant, proof.docs[0].fileId, new URLSearchParams({ companyId: "meranti", period: "2026-11" })), 404);
+  assert.equal((await upload(env, initial, { kind: "proof" })).docs.length, 1);
+  assert.equal(env.objects.size, 1);
+  await reject(upload(env, initial, { kind: "proof", content: pdf + "changed" }), 409);
+  const statement = await upload(env, proof, { requestId: "statement" });
+  assert.equal(statement.rows[0].amount, -100);
+  assert.equal(statement.docs[0].fileId, proof.docs[0].fileId);
+  assert.ok(statement.statementFileId);
+  assert.equal(await (await readFile(env, accountant, statement.statementFileId, query)).text(), csv);
+  await reject(upload(env, statement, { requestId: "replacement" }), 409);
+  await reject(upload(env, statement, { requestId: "invalid", content: csv + "2026-11-04,Fee,x,1,,900\n", confirmed: true }), 400);
+  assert.equal(env.objects.size, 2);
+});
+
+test("a staged original is cleaned up when evidence changes before publication", async () => {
+  const env = setup();
+  const initial = await read(env);
+  const started = pending();
+  const release = pending();
+  const put = env.BUCKET.put;
+  env.BUCKET.put = async (...args) => { await put(...args); started.resolve(); await release.promise; };
+  const attempt = reject(upload(env, initial, { kind: "proof" }), 409);
+  await started.promise;
+  const sample = await change(env, initial, { action: "sample" });
+  release.resolve();
+  await attempt;
+  assert.equal((await read(env)).revision, sample.revision);
+  assert.equal(env.objects.size, 0);
+});
+
+test("draft application preserves saved edits and removals and records activity once", async () => {
+  const env = setup();
+  const sample = await change(env, await read(env), { action: "sample" });
+  const [first, second, third] = sample.rows.filter(row => row.open);
+  const draftItems = [first, second, third].map(row => ({ id: row.id, text: "Please send proof." }));
+  const proposal = await run(env, sample, { mode: "review", requestId: "review" }, () => result(draftItems));
+  const draft = await change(env, proposal, { action: "saveDraft", items: [{ id: first.id, text: "Accountant edit" }, { id: second.id, text: "" }] });
+  const edited = await change(env, draft, { action: "editProposal", id: third.id, text: "Please send a signed copy.", removed: false });
+  const command = { action: "useDraft", items: edited.proposal, removedIds: [] };
+  const applied = await change(env, edited, command);
+  assert.deepEqual(applied.items, { [first.id]: "Accountant edit", [second.id]: "", [third.id]: "Please send a signed copy." });
+  assert.equal((await change(env, edited, command)).activity.length, applied.activity.length);
+  const approved = await change(env, applied, { action: "approve" });
+  await reject(change(env, approved, { action: "saveDraft", items: [] }), 409);
+  await reject(change(env, approved, { action: "sign" }), 409);
+});
+
+test("assistant runs reject concurrent work, replay successes and retry failures", async () => {
+  const env = setup();
+  const initial = await read(env);
+  const command = { mode: "chat", question: "Please summarize my month", requestId: "q1" };
+  const started = pending();
+  const release = pending();
+  const running = run(env, initial, command, async () => { started.resolve(); await release.promise; return result(); });
+  await started.promise;
+  await reject(run(env, initial, command, () => assert.fail("duplicate ran")), 409);
+  release.resolve();
+  const finished = await running;
+  assert.equal(finished.messages.length, 2);
+  assert.equal((await run(env, initial, command, () => assert.fail("replay ran"))).messages.length, 2);
+  await reject(run(env, initial, { ...command, question: "A different question" }, () => assert.fail("id was reused")), 409);
+  const retry = { ...command, requestId: "q2" };
+  await reject(run(env, finished, retry, () => { throw Object.assign(new Error("Try again."), { status: 503 }); }), 503);
+  assert.equal((await run(env, finished, retry, () => result())).messages.length, 4);
+});
+
+test("a result after switching away and back cannot commit or show foreign references", async () => {
+  const env = setup();
+  const initial = await read(env);
+  const started = pending();
+  const release = pending();
+  const command = { mode: "chat", requestId: "stale", question: "What happened?" };
+  const attempt = reject(run(env, initial, command, async () => { started.resolve(); await release.promise; return result(); }), 409);
+  await started.promise;
+  const other = await change(env, initial, { action: "select", companyId: "bayu" });
+  const returned = await change(env, other, { action: "select", companyId: "primary" });
+  release.resolve();
+  await attempt;
+  assert.deepEqual((await read(env)).messages, []);
+  const retried = await run(env, returned, command, () => result([], { transactionIds: ["unknown"], documentIds: ["unknown"] }));
+  assert.deepEqual(retried.messages.at(-1).transactionIds, []);
+  assert.deepEqual(retried.messages.at(-1).documentIds, []);
+});
+
+test("CIMB imports reject non-currency input without storing an original", async () => {
+  const env = setup();
+  const initial = await read(env);
+  await reject(upload(env, initial, { content: csv.replace(",100,,", ",0x64,,") }), 400);
+  await reject(upload(env, initial, { content: csv.replace(",100,,", ",100.001,,") }), 400);
+  assert.deepEqual((await read(env)).rows, []);
+  assert.equal(env.objects.size, 0);
+});
+
+test("proof replacement invalidates decisions with changed evidence and retains the prior original", async () => {
+  const env = setup();
+  const statement = await upload(env, await read(env), { requestId: "statement" });
+  const metadata = { type: "Supplier invoice", date: "2026-11-03", number: "PX-123", party: "Hardware Shop", amount: 75, signed: true };
+  const partial = await upload(env, statement, { kind: "proof", metadata: JSON.stringify(metadata) });
+  assert.equal(partial.rows[0].status, "partial");
+  const decision = await change(env, partial, { action: "decision", id: partial.rows[0].id, decision: "resolved", note: "Verified against the partial invoice." });
+  const drafted = await run(env, decision, { mode: "review", requestId: "review" }, () => result());
+  const replaced = await upload(env, drafted, { kind: "proof", replaceId: partial.docs[0].id, requestId: "replacement", metadata: JSON.stringify({ ...metadata, amount: 95 }) });
+  assert.equal(replaced.docs.length, 1);
+  assert.notEqual(replaced.docs[0].id, partial.docs[0].id);
+  assert.equal(replaced.rows[0].open, true);
+  assert.deepEqual(replaced.messages, []);
+  const query = new URLSearchParams({ companyId: "primary", period: "2026-11" });
+  assert.equal(await (await readFile(env, accountant, partial.docs[0].fileId, query)).text(), pdf);
+});
+
+test("a failed D1 publication removes the staged original and can be retried safely", async () => {
+  const env = setup();
+  const initial = await read(env);
+  const batch = env.DB.batch;
+  env.DB.batch = async () => { throw new Error("Synthetic D1 write failure"); };
+  await reject(upload(env, initial), 503);
+  assert.equal((await read(env)).revision, initial.revision);
+  assert.equal(env.objects.size, 0);
+  env.DB.batch = batch;
+  assert.equal((await upload(env, initial)).rows.length, 1);
+  assert.equal(env.objects.size, 1);
+});
+
+test("an acknowledged run reply from an older evidence revision is discarded", async () => {
+  const env = setup();
+  const initial = await read(env);
+  const started = pending();
+  const release = pending();
+  const command = { mode: "review", requestId: "review" };
+  const attempt = reject(run(env, initial, command, async () => { started.resolve(); await release.promise; return result(); }), 409);
+  await started.promise;
+  const sample = await change(env, initial, { action: "sample" });
+  const reviewed = await run(env, sample, command, () => result());
+  release.resolve();
+  await attempt;
+  assert.equal((await read(env)).messages[0].id, reviewed.messages[0].id);
+  assert.equal((await read(env)).activity.filter(entry => entry.event === "Assistant review completed").length, 1);
+});
+
+test("only the current version can sign an exception-free month, and the signed month stays locked", async () => {
+  const env = setup();
+  const imported = await upload(env, await read(env));
+  const decided = await change(env, imported, { action: "decision", id: imported.rows[0].id, decision: "assumed", note: "The accountant confirmed the purchase." });
+  await reject(change(env, decided, { action: "sign", version: imported.version }), 409);
+  const signed = await change(env, decided, { action: "sign" });
+  assert.equal(signed.signed, true);
+  await reject(upload(env, signed, { kind: "proof", requestId: "late-proof" }), 409);
+  await reject(change(env, signed, { action: "decision", id: imported.rows[0].id, decision: "dismissed", note: "Late change." }), 409);
+  assert.equal((await read(env)).rows[0].decision, "assumed");
+});
+
+test("a workspace with over 2 MB of UTF-8 privacy history stays readable and editable", async () => {
+  const env = setup();
+  const empty = await read(env);
+  const sample = await change(env, empty, { action: "sample" });
+  const row = sample.rows.find(row => row.open);
+  const privacy = { local: false, context: ("a" + String.fromCodePoint(0x1f9fe)).repeat(450_000) };
+  const command = { mode: "review", requestId: "review" };
+  const reviewed = await run(env, sample, command, () => result([], { privacy }));
+  const concurrent = await Promise.allSettled([
+    change(env, reviewed, { action: "saveDraft", items: [{ id: row.id, text: "Please explain this payment." }] }),
+    change(env, reviewed, { action: "saveDraft", items: [{ id: row.id, text: "Please send an invoice." }] }),
+  ]);
+  assert.equal(concurrent.filter(result => result.status === "fulfilled").length, 1);
+  assert.equal(concurrent.find(result => result.status === "rejected").reason.status, 409);
+  const saved = concurrent.find(result => result.status === "fulfilled").value;
+  assert.equal(saved.version, reviewed.version + 1);
+  const reopened = await read(env);
+  assert.deepEqual(reopened.items, saved.items);
+  assert.equal(reopened.messages[0].privacy.context, privacy.context);
+  assert.equal((await run(env, sample, command, () => assert.fail("review was repeated"))).version, saved.version);
+  const chunks = env.sqlite.prepare(`SELECT count(*) AS amount, count(DISTINCT generation) AS generations,
+    max(length(CAST(content AS BLOB))) AS largest FROM workspace_state_chunks`).get();
+  assert.ok(chunks.amount > 1);
+  assert.equal(chunks.generations, 1);
+  assert.ok(chunks.largest < 2_000_000);
+});
+
+test("a workspace written before chunk storage migrates on its next edit", async () => {
+  const env = setup();
+  const initial = await read(env);
+  const legacy = env.sqlite.prepare("SELECT state FROM workspaces WHERE company_id = 'primary'").get();
+  const state = JSON.parse(legacy.state);
+  state.activity.push({ time: "2026-12-01T01:00:00Z", event: "Legacy event", detail: "Keep this activity." });
+  env.sqlite.prepare("UPDATE workspaces SET state = ? WHERE company_id = 'primary'").run(JSON.stringify(state));
+  assert.equal((await read(env)).activity[0].event, "Legacy event");
+  const updated = await change(env, initial, { action: "sample" });
+  assert.equal(updated.activity[0].event, "Legacy event");
+  assert.equal(updated.rows.length, 38);
+  assert.equal(env.sqlite.prepare("SELECT state FROM workspaces WHERE company_id = 'primary'").get().state, "{}");
+});

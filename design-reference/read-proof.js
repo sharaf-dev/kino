@@ -1,6 +1,6 @@
-"use strict";
+import { types, parseStatement } from "./data.js";
 
-async function readProofPDF(bytes){
+export async function readProofPDF(bytes){
   const pdfjs=await import("./vendor/pdfjs/pdf.min.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc=new URL("./vendor/pdfjs/pdf.worker.min.mjs",document.baseURI).href;
   const loading=pdfjs.getDocument({data:bytes,isEvalSupported:false,useSystemFonts:true});
@@ -31,7 +31,7 @@ async function readProofPDF(bytes){
   }finally{await loading.destroy();}
 }
 
-async function readStatementPDF(file,period){
+export async function readStatementPDF(file,period,quote){
   const pdfjs=await import("./vendor/pdfjs/pdf.min.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc=new URL("./vendor/pdfjs/pdf.worker.min.mjs",document.baseURI).href;
   const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});

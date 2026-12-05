@@ -1,4 +1,5 @@
-"use strict";
+import { money, dateLabel, types, categories, safety, fallback, cash, sampleData, check, parseStatement } from "./data.js";
+import { readProofPDF, readStatementPDF } from "./read-proof.js";
 const icons={
   sparkles:'<path fill="url(#ai-gradient)" stroke="url(#ai-gradient)" stroke-width=".7" d="m10 3 1.9 5.8L18 11l-6.1 2.2L10 19l-2-5.8L2 11l6-2.2L10 3Zm9-2 .9 2.7L22.5 5l-2.6 1.2L19 9l-1-2.8L15.5 5 18 3.7 19 1Z"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="m10 3-.6 2.1-2 .9-2-.9-2 3.4 1.6 1.4v2.2L3.4 14l2 3.4 2-.9 2 .9.6 2.1h4l.6-2.1 2-.9 2 .9 2-3.4-1.6-1.9V10l1.6-1.5-2-3.4-2 .9-2-.9L14 3Z"/>',
@@ -731,7 +732,7 @@ document.addEventListener("change",async event=>{
     let parsed=null;
     if(bank){
       const file=statements[0];
-      parsed=/\.pdf$/i.test(file.name)?await readStatementPDF(file,period):parseStatement(await file.text(),period);
+      parsed=/\.pdf$/i.test(file.name)?await readStatementPDF(file,period,quote):parseStatement(await file.text(),period);
     }
     const batch=[];
     const known=new Set(state.docs.map(doc=>doc.hash).filter(Boolean));
