@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReviewClient, ReviewErrorResponse, ReviewScope, ReviewSnapshot, RevisionReceipt } from "../../review/contract";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import styles from "../workspace/ReviewLanding.module.css";
+import { ReviewTools } from "./ReviewTools";
 import { UploadPanel } from "./UploadPanel";
 import { createReviewClient } from "./client";
 import { useReviewProgress } from "./useReviewProgress";
@@ -137,20 +138,31 @@ function ActiveReview({ snapshot, client, onRevisionChange }: {
     advanceChecks: client.advanceChecks,
     onRevisionChange,
     enabled: !snapshot.signedAt,
+    processRecompute: true,
   });
   const proofCount = snapshot.files.filter(({ kind }) => kind === "proof").length;
   return (
     <div className="grid gap-4">
-      <dl className={styles.metrics}>
+      {!snapshot.rows.length && <dl className={styles.metrics}>
         <div className={styles.metric}>
           <dt><List aria-hidden="true" size={18} />Transactions</dt><dd>{snapshot.summary.total}</dd>
         </div>
         <div className={styles.metric}>
           <dt><Files aria-hidden="true" size={18} />Supporting documents</dt><dd>{proofCount}</dd>
         </div>
-      </dl>
+      </dl>}
       {error && <p role="status">{message(error)}</p>}
-      <UploadPanel snapshot={{ ...snapshot, checks: progress }} commands={client} onRevisionChange={onRevisionChange} />
+      {snapshot.rows.length > 0 ? <details className="rounded-xl border border-emerald-100 bg-white p-4">
+        <summary className="cursor-pointer font-semibold text-emerald-950">
+          {snapshot.signedAt ? "Inspect files" : "Upload or inspect files"} · {proofCount} supporting documents
+        </summary>
+        <UploadPanel snapshot={{ ...snapshot, checks: progress }} commands={client} onRevisionChange={onRevisionChange} />
+      </details> : <UploadPanel snapshot={{ ...snapshot, checks: progress }} commands={client} onRevisionChange={onRevisionChange} />}
+      {snapshot.statement && <p className="text-sm text-slate-700">
+        {snapshot.statement.filename} · Balance reconciled · Closing RM {(snapshot.statement.closingBalanceSen / 100).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+      </p>}
+      {progress.pending > 0 && <p role="status">Checking files and transactions… {progress.pending} pending.</p>}
+      <ReviewTools snapshot={snapshot} client={client} onRevisionChange={onRevisionChange} />
     </div>
   );
 }
