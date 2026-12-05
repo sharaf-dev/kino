@@ -30,3 +30,5 @@ T07–T09 received independent review. All 52 unit tests, the Worker build, Type
 - [x] T11 — Improve the chat welcome and verify Enter to send, Shift+Enter for a new line, composition safety and Send-button behavior in the browser. Own the chat component and its focused browser test.
 
 T10 and T11 received independent review. All 55 unit tests, the TypeScript check, the Worker build, five browser scenarios including live Inkling, and the separate compiled Worker check passed.
+
+- [ ] T12 — Format new chat answers consistently at the assistant response boundary, including local help and grounded model replies. Verify one greeting per message on follow-ups and retries, review summaries opening with findings, and client drafts retaining their wording. See the [chat scenarios](spec.md).

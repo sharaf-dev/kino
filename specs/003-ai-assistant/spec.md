@@ -14,7 +14,7 @@ The active company, review period, recorded evidence, and accountant access come
 
 ### Ask what Kino can do
 
-Mei should feel as though she is talking to a helpful bookkeeping colleague. Kino answers the immediate question in plain, friendly language and offers a useful next step when the evidence supports one. It greets a greeting, explains an out-of-scope request briefly and kindly, and keeps client-facing draft questions neutral and specific.
+Kino opens every new reply to Mei with one brief, friendly greeting, including follow-ups. It then answers her question directly in professional, plain English and offers a next step when the evidence supports one. This applies to built-in help, out-of-scope requests and AI answers. Automatic review summaries open with the review findings. Client-facing questions stay neutral and specific.
 
 1. Mei opens the icon with a keyboard, mouse, or touch. The chat opens above the icon, identifies the selected company and month, and accepts a question in an empty workspace. Enter in the chat box submits one question. Shift+Enter inserts a new line. Completing a character using an input method keeps the text in the box. The Send question button is also available. Closing the chat returns focus to the icon.
 2. “What can you help me with?” explains how to import a statement, investigate flagged payments, and draft client questions. “Can you set up a meeting agenda?” gets a brief explanation that meeting planning is outside Kino’s scope and a suggestion for a supported task. Both replies work when the model service is unavailable.
