@@ -369,7 +369,7 @@ function ScopedUploadPanel({ snapshot, commands, onRevisionChange }: UploadPanel
 
   return (
     <section className={styles.panel} aria-labelledby={panelId}>
-      <h2 id={panelId} ref={panelHeading} tabIndex={-1}>Upload files</h2>
+      <h2 id={panelId} ref={panelHeading} tabIndex={-1}>{allowedActions.upload ? "Upload files" : "Stored files"} · {new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(period + "-01T00:00:00Z"))}</h2>
       {allowedActions.upload && (
         <p className={styles.notice}>This is a demo workspace. Upload synthetic statements and proof only.</p>
       )}
