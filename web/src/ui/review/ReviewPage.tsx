@@ -48,6 +48,7 @@ function CompanyMonth({ scope: { companyId, period }, companyName, client, refre
   const [changingPeriod, setChangingPeriod] = useState(false);
   const [loadError, setLoadError] = useState<string>();
   const [review, setReview] = useState<ReviewSnapshot>();
+  const [cleanedRevision, setCleanedRevision] = useState<number>();
   const [showFiles, setShowFiles] = useState(false);
   const fileButton = useRef<HTMLButtonElement>(null);
   const fileMenu = useRef<HTMLDivElement>(null);
@@ -200,8 +201,15 @@ function CompanyMonth({ scope: { companyId, period }, companyName, client, refre
               <Upload size={16} aria-hidden="true" /> Upload files
             </button>
           </section>}
-          <ReviewTools snapshot={review} client={client} onRevisionChange={reloadAfterMutation}
-            settled={progress.revision === review.revision && !progress.pending && !progress.provisional} />
+          {cleanedRevision === review.revision && <p role="status">{monthLabel} {selectedYear} data cleared.</p>}
+          <ReviewTools key={cleanedRevision} snapshot={review} client={client} onRevisionChange={reloadAfterMutation}
+            settled={progress.revision === review.revision && !progress.pending && !progress.provisional}
+            onCleaned={(receipt) => {
+              setShowFiles(false);
+              setReview(undefined);
+              setCleanedRevision(receipt.revision);
+              reloadAfterMutation(receipt);
+            }} />
         </> : !loadError && <p role="status">Loading review…</p>}
       </div>
     </section>

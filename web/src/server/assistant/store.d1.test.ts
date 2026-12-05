@@ -6,10 +6,12 @@ import { GET, POST } from "../../../app/api/reviews/[companyId]/[period]/assista
 import { getD1Binding } from "../../../db";
 import migrations from "../../../drizzle/0000_workspace.sql?raw";
 import reviewMigration from "../../../drizzle/0002_month_end_review.sql?raw";
-import assistantMigration from "../../../drizzle/0003_review_assistant.sql?raw";
+import cleanMigration from "../../../drizzle/0003_review_cleanups.sql?raw";
+import assistantMigration from "../../../drizzle/0004_review_assistant.sql?raw";
 import type { AssistantAnswer } from "../../review/assistant";
 import type { StoredReviewScope } from "../../review/contract";
 import { withAccountantApi } from "../access/accountant";
+import { cleanReviewMonth } from "../review/clean";
 import { answerReviewAssistant, AssistantProviderError } from "./evidence";
 import { readAssistantThread, runReviewAssistant } from "./store";
 
@@ -37,7 +39,7 @@ function selectWorkspace({ ownerId, companyId, period }: StoredReviewScope) {
 }
 
 beforeAll(async () => {
-  await applyD1Migrations(db, [migrations, reviewMigration, assistantMigration].map((raw, index) => ({
+  await applyD1Migrations(db, [migrations, reviewMigration, cleanMigration, assistantMigration].map((raw, index) => ({
     name: `assistant-migration-${index}`,
     queries: raw.split("--> statement-breakpoint").map((sql) => sql.trim()).filter(Boolean),
   })));
@@ -255,4 +257,53 @@ test("an inactive tab can read its transcript but cannot start a reply after sel
     .toMatchObject({ ok: false, error: { code: "SELECTION_CHANGED" } });
   expect(producer).toHaveBeenCalledTimes(1);
   expect(await readAssistantThread(db, scope)).toEqual(saved);
+});
+
+test("Clean data removes current and archived transcripts and retires pending replies for only that review", async () => {
+  const scope = { ...baseScope, period: "2027-06" };
+  const other = { ...scope, companyId: "meranti" };
+  const producer = vi.fn<Parameters<typeof runReviewAssistant>[3]>().mockResolvedValue(localAnswer);
+  await selectWorkspace(other);
+  const retained = await runReviewAssistant(db, other, ask(0), producer, 60_000);
+  expect(retained).toMatchObject({ ok: true, data: { messages: [{ role: "user" }, { role: "assistant" }] } });
+  await selectWorkspace(scope);
+  expect(await runReviewAssistant(db, scope, ask(0), producer, 60_000))
+    .toMatchObject({ ok: true });
+  await db.batch([
+    db.prepare("INSERT INTO review_months (owner_id, company_id, period, revision) VALUES ('mei', 'primary', '2027-06', 1)"),
+    db.prepare(`INSERT INTO review_upload_operations
+      (owner_id, company_id, period, operation_id, idempotency_key, payload_fingerprint, kind, state, result)
+      VALUES ('mei', 'primary', '2027-06', 'decide', 'decide', 'hash', 'decision', 'applied', '{"revision":1}')`),
+  ]);
+  const before = await runReviewAssistant(db, scope, ask(1), producer, 60_000);
+  expect(before).toMatchObject({ ok: true, data: {
+    messages: [{ role: "user" }, { role: "assistant" }], earlierMessages: [{ role: "user" }, { role: "assistant" }],
+  } });
+
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<AssistantAnswer>();
+  const pending = runReviewAssistant(db, scope, ask(1, "pending"), async () => {
+    started.resolve();
+    return release.promise;
+  }, 60_000);
+  const bucket = { delete: vi.fn() } as unknown as R2Bucket;
+  await started.promise;
+  try {
+    const runs = await db.prepare("SELECT id FROM review_assistant_runs WHERE owner_id = ? AND company_id = ? AND period = ?")
+      .bind(scope.ownerId, scope.companyId, scope.period).all<{ id: number }>();
+    expect(runs.results).toHaveLength(3);
+    expect(await cleanReviewMonth(db, bucket, scope, 1, "clean-review")).toEqual({ ok: true, data: { revision: 2 } });
+    expect(await readAssistantThread(db, scope)).toMatchObject({ ok: true, data: { revision: 2, messages: [], earlierMessages: [] } });
+    expect(await readAssistantThread(db, other)).toEqual(retained);
+    const orphaned = await db.prepare("SELECT count(*) AS total FROM review_assistant_chunks WHERE run_id IN (SELECT value FROM json_each(?))")
+      .bind(JSON.stringify(runs.results.map(({ id }) => id))).first<{ total: number }>();
+    expect(orphaned?.total).toBe(0);
+  } finally {
+    release.resolve(localAnswer);
+  }
+  expect(await pending).toMatchObject({ ok: false, error: { code: "STALE_REVISION" } });
+  const fresh = await runReviewAssistant(db, scope, ask(2), producer, 60_000);
+  expect(fresh).toMatchObject({ ok: true, data: { messages: [{ role: "user" }, { role: "assistant" }], earlierMessages: [] } });
+  expect(await cleanReviewMonth(db, bucket, scope, 1, "clean-review")).toEqual({ ok: true, data: { revision: 2 } });
+  expect(await readAssistantThread(db, scope)).toEqual(fresh);
 });

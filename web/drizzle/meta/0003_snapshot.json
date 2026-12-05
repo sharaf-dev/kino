@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ecdbd80a-9193-4d94-99e1-00850fb23a09",
+  "id": "4f7057b2-3339-4c5d-a74d-5c214bfde200",
   "prevId": "c526ac18-5f74-4309-8cea-0fdad0b1a6be",
   "tables": {
     "companies": {
@@ -245,212 +245,6 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
-    },
-    "review_assistant_chunks": {
-      "name": "review_assistant_chunks",
-      "columns": {
-        "run_id": {
-          "name": "run_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "ordinal": {
-          "name": "ordinal",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "content": {
-          "name": "content",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "review_assistant_chunks_run_id_review_assistant_runs_id_fk": {
-          "name": "review_assistant_chunks_run_id_review_assistant_runs_id_fk",
-          "tableFrom": "review_assistant_chunks",
-          "tableTo": "review_assistant_runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "review_assistant_chunks_run_id_ordinal_pk": {
-          "columns": [
-            "run_id",
-            "ordinal"
-          ],
-          "name": "review_assistant_chunks_run_id_ordinal_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "review_assistant_runs": {
-      "name": "review_assistant_runs",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "owner_id": {
-          "name": "owner_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "company_id": {
-          "name": "company_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "period": {
-          "name": "period",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "evidence_key": {
-          "name": "evidence_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "fingerprint": {
-          "name": "fingerprint",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "revision": {
-          "name": "revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "lease": {
-          "name": "lease",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "review_assistant_request": {
-          "name": "review_assistant_request",
-          "columns": [
-            "owner_id",
-            "company_id",
-            "period",
-            "evidence_key",
-            "request_id"
-          ],
-          "isUnique": true
-        },
-        "review_assistant_pending": {
-          "name": "review_assistant_pending",
-          "columns": [
-            "owner_id",
-            "company_id",
-            "period",
-            "evidence_key"
-          ],
-          "isUnique": true,
-          "where": "\"review_assistant_runs\".\"status\" = 'pending'"
-        },
-        "review_assistant_transcript": {
-          "name": "review_assistant_transcript",
-          "columns": [
-            "owner_id",
-            "company_id",
-            "period",
-            "id"
-          ],
-          "isUnique": false,
-          "where": "\"review_assistant_runs\".\"status\" = 'completed'"
-        }
-      },
-      "foreignKeys": {
-        "review_assistant_runs_owner_id_company_id_companies_owner_id_company_id_fk": {
-          "name": "review_assistant_runs_owner_id_company_id_companies_owner_id_company_id_fk",
-          "tableFrom": "review_assistant_runs",
-          "tableTo": "companies",
-          "columnsFrom": [
-            "owner_id",
-            "company_id"
-          ],
-          "columnsTo": [
-            "owner_id",
-            "company_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "review_assistant_valid_mode": {
-          "name": "review_assistant_valid_mode",
-          "value": "\"review_assistant_runs\".\"mode\" IN ('chat', 'review')"
-        },
-        "review_assistant_valid_status": {
-          "name": "review_assistant_valid_status",
-          "value": "\"review_assistant_runs\".\"status\" IN ('pending', 'completed')"
-        }
-      }
     },
     "review_bank_lines": {
       "name": "review_bank_lines",
@@ -928,6 +722,87 @@
           "value": "\n    (\"review_check_jobs\".\"status\" = 'running' AND \"review_check_jobs\".\"lease_token\" IS NOT NULL AND \"review_check_jobs\".\"lease_expires_at\" IS NOT NULL)\n    OR (\"review_check_jobs\".\"status\" <> 'running' AND \"review_check_jobs\".\"lease_token\" IS NULL AND \"review_check_jobs\".\"lease_expires_at\" IS NULL)\n  "
         }
       }
+    },
+    "review_cleanups": {
+      "name": "review_cleanups",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_key": {
+          "name": "request_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "object_key": {
+          "name": "object_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "review_cleanups_owner_id_company_id_period_review_months_owner_id_company_id_period_fk": {
+          "name": "review_cleanups_owner_id_company_id_period_review_months_owner_id_company_id_period_fk",
+          "tableFrom": "review_cleanups",
+          "tableTo": "review_months",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_cleanups_owner_id_company_id_period_request_key_object_key_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "request_key",
+            "object_key"
+          ],
+          "name": "review_cleanups_owner_id_company_id_period_request_key_object_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "review_client_responses": {
       "name": "review_client_responses",

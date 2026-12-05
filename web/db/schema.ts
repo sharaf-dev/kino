@@ -542,3 +542,14 @@ export const reviewAssistantChunks = sqliteTable("review_assistant_chunks", {
 }, (table) => [
   primaryKey({ columns: [table.runId, table.ordinal] }),
 ]);
+
+export const reviewCleanups = sqliteTable("review_cleanups", {
+  ...reviewScopeColumns(),
+  requestKey: text("request_key").notNull(),
+  revision: integer("revision").notNull(),
+  // An empty object key is the receipt. Other keys remain until R2 confirms their deletion.
+  objectKey: text("object_key").notNull(),
+}, (table) => [
+  primaryKey({ columns: [...scopeOf(table), table.requestKey, table.objectKey] }),
+  foreignKey({ columns: [...scopeOf(table)], foreignColumns: [...scopeOf(reviewMonths)] }),
+]);

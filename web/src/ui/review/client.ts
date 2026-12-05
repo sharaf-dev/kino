@@ -90,6 +90,7 @@ export function createReviewClient(fetcher: typeof fetch = fetch): ReviewClient 
     suggestDraft: ({ scope, input }) => request(endpoint(scope) + "/draft/suggest", { method: "POST", input }),
     saveDraft: ({ scope, input, idempotencyKey }) => request(endpoint(scope) + "/draft", { method: "PUT", input, key: idempotencyKey }),
     previewDraftEmail: ({ scope, input }) => request(endpoint(scope) + "/draft/email-preview", { method: "POST", input }),
+    cleanMonth: ({ scope, input, idempotencyKey }) => request(endpoint(scope) + "/clean", { method: "POST", input, key: idempotencyKey }),
     loadSample: ({ scope, input, idempotencyKey }) => request(endpoint(scope) + "/sample", { method: "POST", input, key: idempotencyKey }),
     signOff: ({ scope, input, idempotencyKey }) => request(endpoint(scope) + "/sign-off", { method: "POST", input, key: idempotencyKey }),
     exportCsv: ({ scope, signal }) => request(endpoint(scope) + "/export.csv", { signal, download: true }),

@@ -1,43 +1,64 @@
 # Kino
 
-Kino is a synthetic accountant workspace for month-end review, evidence, and preparing draft client requests.
+Kino helps an accountant close the month for a small business. Upload a bank statement and its supporting documents, see which transactions still need evidence, and draft questions for the client. Each review belongs to one company and one month.
 
-The smiling button in the lower right opens Kino. Press **Enter** to send a question or **Shift+Enter** to add a new line. Try **What can you help me with?** before importing, or load Seng Hin Trading’s November 2026 sample and ask why the two RM 1,180 payments were flagged. The answer can open the actual bank rows and their proof. **Use draft** brings edited questions into the client request for the accountant to review and approve.
+**Try the hosted app** with the accountant credentials supplied by the demo organizer. Use synthetic documents throughout the demo. Kino sends receipt and invoice contents to OpenAI for extraction without masking personal details. [Open Kino](https://kino-accountant-workspace.foggycoral11.chatgpt.site/login)
 
-Chat history follows your signed-in account, company and month across sessions. After you add proof, replace a statement or record a review decision, open **Earlier evidence** in the chat to read the previous conversation. Its privacy previews show what Kino saw at the time. New replies use the latest evidence.
+## Walk through a month-end review
+
+1. **Choose a starting point.** For a quick tour, select **Seng Hin Trading Sdn Bhd → November 2026 → Try sample month**. The sample opens with 38 transactions, five needing attention. To see the import happen live, create a demo company in **Company setup**, select **November 2026**, and unpack the [November demo files](design-reference/november-sample-files.zip).
+2. **For a fresh import, upload the statement and proof.** Under **Upload files**, choose `November-CIMB.csv` as the bank statement and the PDFs as supporting files. Keep the review open while the checks run. Bank statements can also be selectable-text PDFs. For a scan-only statement, use the CSV template. Supporting receipts and invoices can be PDFs or images.
+3. **Inspect a transaction.** Open **Needs attention** and click **Review** on a row. Check the reason and linked evidence. Leave an unresolved item open to see how Kino turns it into a client question.
+4. **Ask Kino about the evidence.** In the local app, open the smiling button at the bottom right. Try “Why were the two RM 1,180 payments flagged?” or “What should I request for the RM 2,400 hardware payment?” Open a cited bank line or original document directly. Enter sends and Shift+Enter adds a line. **What the AI sees** shows the masked material used for that answer.
+5. **Draft the client request.** Edit or deselect proposed questions in chat, click **Use draft**, then **Save draft** in the request editor. You can also use **Draft client request** directly. **Open email** opens a message in your email application for you to send.
+6. **Finish or repeat the demo.** Resolve the remaining items and finish the checks to enable **Sign off**. You can also export the review as CSV. To repeat an unsigned review from scratch, **Clean data** asks you to confirm the company and month before permanently deleting its files, review records and assistant conversation.
+
+## How Kino works
+
+![C4 container diagram of the Kino workspace](docs/kino-c4-container.svg)
+
+The React workspace calls authenticated Next.js routes served by Vinext on a Cloudflare Worker hosted through ChatGPT Sites. The Worker parses statement text, reconciles running balances, and matches proof to transactions. For supporting documents, the OpenAI Responses API extracts fields such as the date, counterparty, and amount. Cloudflare D1 stores structured records and sessions. Private R2 storage holds the original uploads and their versions.
 
 ## Run locally
 
-Use Node.js 22.13 or newer. From the repository root, install dependencies and create `.dev.vars` if you are setting up this checkout for the first time.
+Use Node.js 22.13 or later and npm. From the repository root, install the web dependencies.
+
+```sh
+npm run install:ci
+```
+
+Create an ignored `web/.dev.vars` file. Set `KINO_USERNAME`, `KINO_PASSWORD_HASH`, and a stable `KINO_WORKSPACE_ID`. The local setup guide includes a command to generate a salted verifier from a password you choose. Add `OPENAI_API_KEY` for live receipt reading. The preprocessed sample works without a model key. [Local credential setup](specs/001-initial-setup/quickstart.md#local-setup)
+
+Set `NVIDIA_API_KEY` in the same server-only file for live chat. The default model is `thinkingmachines/inkling-2-small`. Basic help and the manual review work without this key. The assistant sends masked text and uses three read-only tools for the month's totals, open exceptions and transaction evidence. Original files stay in the review application's private storage. [NVIDIA Inkling 2 Small](https://build.nvidia.com/thinkingmachines/inkling-2-small)
+
+```sh
+npm start
+```
+
+The launcher prepares the Worker and applies pending migrations to the web app's local D1 database. Sign in at the printed loopback URL and visit `/month-end-review`. After changing source, run `npm run build` before previewing the compiled app again, or use `npm run dev` while developing.
+
+Chat history follows the signed-in account, company and month across browser sessions. Adding evidence moves superseded replies under **Earlier evidence**. A later answer uses the current records. The original standalone prototype remains available through `npm run legacy:start`, with its own local data and configuration.
+
+## Verify the assistant
+
+Run `npm test` for the web app and `npm run legacy:test` for the original checker and shared-provider regressions. The compiled browser workflow uses an isolated local D1 database, private R2 storage and a simulated provider by default.
 
 ```sh
 npm ci
-node -e "const fs = require('node:fs'); fs.copyFileSync('.env.example', '.dev.vars', fs.constants.COPYFILE_EXCL)"
+npx playwright install chromium
+npm run build
+npm run test:browser
 ```
 
-Generate an NVIDIA developer API key and set it as `NVIDIA_API_KEY` in the server’s `.dev.vars`. Kino sends it as a Bearer credential to `https://integrate.api.nvidia.com/v1/chat/completions` on NVIDIA’s developer endpoint. [NVIDIA Build model and API access](https://build.nvidia.com/thinkingmachines/inkling-2-small)
+For the live browser check, set `KINO_LIVE_REVIEW_ASSISTANT=1` in the shell, then run `node --env-file=web/.dev.vars node_modules/@playwright/test/cli.js test --config e2e/review-assistant.config.js`. This sends only the test's synthetic November records to NVIDIA and leaves the demo workspace untouched.
 
-Kino defaults to Inkling 2 Small (`thinkingmachines/inkling-2-small`). Set `NVIDIA_MODEL` to `nvidia/nemotron-3.5-lightning-30b-a3b` for Lightning or `nvidia/nemotron-3.5-super-vl-120b-a12b` for Super VL. A request uses the configured model even when the endpoint reaches a limit. [Inkling 2 Small](https://build.nvidia.com/thinkingmachines/inkling-2-small), [Nemotron 3.5 Lightning](https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b/build), [Nemotron 3.5 Super VL](https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b/build)
+## Find your way around the repository
 
-Run `npm start` after setting the key, then select **Sign in with ChatGPT** at the printed URL to enter as the loopback-only synthetic accountant. The first start builds the Worker configuration and applies pending migrations. Restart after changing the provider settings.
-
-For an existing local or hosted installation, set `NVIDIA_API_KEY` and optionally `NVIDIA_MODEL`. Older provider settings can stay in a shared environment for other features. Keep the existing D1 and R2 bindings and the local `.wrangler/state` directory to preserve companies, review state, drafts, chat history and originals.
-
-The React interface lives in `frontend/`, the assistant and workspace services in `backend/`, and the Next.js HTTP routes in `app/api/`. D1 holds the saved workspace for each company and month. R2 holds uploaded originals. NVIDIA NIM receives masked chat and evidence returned by read-only tools. A reply’s **What the AI sees** button displays the context sent to the provider.
-
-This assistant release accepts six-column CIMB CSV statements and individual synthetic PDF, JPEG or PNG proof files. Mei can confirm proof fields on upload. Unverified documents enter **Needs attention**. The November sample includes 48 document records and 41 original PDFs, including the Soon Lee invoice and the Ah Seng quotation. The other seven records carry metadata only. Uploaded files open through the same authorized viewer. Automatic PDF/image field extraction belongs to the separate [month-end review specification](specs/002-month-end-review/spec.md).
-
-## Verify
-
-- `npm test` runs Node tests.
-- `npx playwright install chromium` installs the browser for `npm run test:browser`.
-- `npm run build` emits the Sites Worker in `dist/server/index.js`.
-- `npx playwright test --config e2e/worker.config.js` exercises that compiled Worker with isolated local D1 and R2. The test simulates the outbound NVIDIA responses and requires no developer key.
-- `npm run db:migrate` applies pending migrations to the local D1 database.
-- `npm run preview:worker` starts the built Worker on loopback. The production artifact expects trusted Sites dispatch identity headers. The local development server supplies mock sign-in and strips incoming identity headers.
-
-For the live NVIDIA NIM browser check, start the application with a valid `NVIDIA_API_KEY`, set `KINO_BROWSER_URL` to the local URL and `KINO_LIVE_BROWSER=1`, then run `npm run test:browser -- --grep "live provider"`. The test expects Inkling 2 Small by default. If the running server uses an override, set `KINO_EXPECTED_MODEL` to that model ID before running the test. The test imports a synthetic statement, asks a follow-up, edits and removes proposed questions, and reopens the saved request. If NVIDIA rate-limits the request, the assistant shows a retry button while the accountant can continue the manual review. The [acceptance walkthrough](specs/003-ai-assistant/quickstart.md) covers the November sample.
-
-Allow up to three minutes for each Inkling 2 Small review or reply before Kino offers a retry.
-
-Hosted Sites configuration binds `DB` and `BUCKET`. Configure `KINO_ACCOUNTANT_USER_ID` with the intended account’s stable Sites user ID, set `NVIDIA_API_KEY` through the Sites runtime secret settings, and optionally set `NVIDIA_MODEL` for either Nemotron override. The workspace denies access if its designated ID is missing.
+| If you want to… | Start here |
+| --- | --- |
+| Understand the product and its data-handling rules | [Product requirements](Kino-PRD.pdf) · [Project constitution](.specify/memory/constitution.md) |
+| Understand the implemented pages | [Initial setup spec](specs/001-initial-setup/spec.md) · [Month-end review spec](specs/002-month-end-review/spec.md) |
+| Change a screen or API route | [React workspace and review components](web/src/ui/) · [App routes](web/app/) |
+| Trace a statement, receipt, or review decision | [Server-side review logic](web/src/server/review/) · [Review API contract](specs/002-month-end-review/contracts/review-api.md) |
+| Change chat, evidence lookup or conversation storage | [Assistant backend](web/src/server/assistant/) · [Assistant UI](web/src/ui/review/ReviewAssistant.tsx) · [Review assistant API](specs/003-ai-assistant/contracts/review-integration.md) |
+| Inspect storage or verify a change | [Database schema](web/db/schema.ts) · [Review verification guide](specs/002-month-end-review/quickstart.md) |
