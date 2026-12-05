@@ -1,0 +1,31 @@
+# Month-end review data model
+
+D1 owns the review. R2 holds original bytes in a private bucket. Extend the Drizzle schema and add a forward migration after `0001_kino_login.sql`. Existing companies and selection rows remain valid. An absent review reads as an unsigned empty month with revision zero. Creating a company or opening a month requires no sample data. [Existing schema](../../web/db/schema.ts)
+
+## Keys and records
+
+All child keys and foreign keys include the review scope (session owner, company ID, period YYYY-MM). The scope references an existing company. Use opaque IDs for records, ISO calendar dates for accounting, UTC timestamps for events, integer sen for money and ordinal ordering for statement rows. Scope indexes cover current generation, job state, row order, file slot and request order.
+
+| Record | Fields and invariants |
+| --- | --- |
+| Review month | Composite scope PK, revision, current statement generation, current statement file ID, source, opening and closing balances, signed time and accountant identifier. Revision increases on every published change. Signed months are immutable. |
+| File version | ID, scope, kind, logical slot ID, version, original filename, verified MIME, bytes, SHA-256, opaque unique R2 key, storage state, predecessor, created time. At most one current version per slot. Retain superseded originals privately. An exact duplicate in another slot remains inspectable with its reason. |
+| Upload operation | Unique scoped idempotency key, payload fingerprint, operation type, target slot, expected predecessor or generation, batch/item ID, staged object ID, operation state and result. A pending slot reservation counts towards the cap. Expired reservations can be reclaimed after checking publication. |
+| Bank line | Generation, ID, ordinal, date, description, reference, money in/out, running balance, party key, accounting category, proof state, proof explanation and open review category. Exactly one positive side. Unique ordinal per statement generation. |
+| Proof reading | File version ID, reading revision, proposed type, field values for party, date, total, document number and signature, per-field confidence, readability, eligibility reason, extraction schema/model version. Unknown signature differs from a positive detection. Preserve any quoted raw field separately from its normalized value. |
+| Check job | ID, kind (parse, extract, recompute), input generation and file version, status, attempt, lease token and expiry, last safe failure code, timestamps. Uniqueness per kind and input revision. Retry advances the attempt on the same stored input. |
+| Evidence allocation | Current generation, line ID, proof version ID, allocated positive sen, origin auto/manual. Unique pair. Track candidate links with reason separately so they contribute zero coverage. Reserve a proof's available amount across all lines. |
+| Warning and decision | Per-line warning code, explanation and input basis. Decision stores action, verification reference or note, assumption, category, actor, time and basis fingerprint. Keep decision history and active/superseded indication. Reopen only decisions whose justification has become invalid. |
+| Client draft and items | One draft per generation, version, status Not sent. Items have line ID, order, question, identifying details and requested action. Unique line per draft. Derive Already resolved from current line state. Store responses, when present, against the same generation. |
+| Sign-off | One per scope, generation, checked revision, time and accountant. Freeze all visible inputs and outputs. Repeated successful requests return the original result through the operation receipt. |
+
+## Publish and recover
+
+1. Stage one file per operation. Reserve capacity or capture the expected replacement target in D1, persist bytes in R2, verify storage, then publish its file record and enqueue checks. A proof replacement switches the current pointer only after the new original and record are durable. Failed transfer leaves the old pointer intact. A successfully stored file with a subsequent extraction outage remains inspectable with **Check failed**.
+2. Keep statement parsing and reconciliation in staging. Until valid, preserve the previous statement, decisions and draft. On confirmed replacement, conditionally switch generation, clear the old lines, decisions, request and responses from active state, retain proofs and queue rematching. Cancel discards the staged candidate. Sample loading stages a complete dataset and durable originals before the same atomic switch.
+3. Acquire a short lease by conditional write. A failed worker can be resumed on reopen. Publish results only while the lease, file version and generation still match an unsigned month. Discard stale results. Treat unreadable input as a completed check with Needs attention. A temporary dependency failure remains an unfinished check until a successful retry or replacement.
+4. Publish each mutation using an atomic D1 batch whose statements share an operation guard (or a transaction-aborting constraint on a failed precondition). A zero-row update by itself does not roll back a D1 batch. Include changes to allocations, affected decisions, review revision and `company_month_summaries` in the same publication. While recomputation is queued, mark affected evidence provisional and disable sign-off.
+5. At sign-off, compare the current revision, confirm a populated generation, no staged or outstanding checks and zero unique unresolved lines, and insert sign-off under the same write guard. Every mutating route and worker publication enforces this lock. Selection and authorized reads remain available.
+6. Reconcile abandoned staged objects using their operation records. Delete only unreferenced staged objects after reservation/lease expiry. Never delete a published original as part of retry cleanup. Replayed successful requests return their prior receipt even if another change has since advanced the revision.
+
+The existing workspace summary stores bank-line count and current supporting slots, including unreadable or set-aside files. History versions do not increase either count. Derive completeness, overlapping tiles, flags and open queue from one current generation. [Review rules](contracts/review-rules.md)

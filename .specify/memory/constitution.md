@@ -16,13 +16,11 @@ harder to verify or maintain. The change description MUST record that reason.
 
 ### III. Verification
 
-Changes MUST be verified against their acceptance criteria or stated bug fix.
-Unit tests satisfy the automated testing requirement. End-to-end tests are
-optional.
-
-Behavioral fixes MUST have regression coverage when existing checks would miss
-the failure and an automated test is practical. When verification relies on a
-manual check, the change description MUST record the steps and result.
+During the hackathon, verify each implementation task with the quickest direct
+check that demonstrates its acceptance criterion. A browser interaction, API
+request, or focused data check is sufficient. Record the action and observed
+result. Skip writing and running unit tests and end-to-end suites unless the
+maintainer explicitly requests them for that task.
 
 ### IV. Compatibility
 
@@ -63,8 +61,9 @@ MUST explain its reason and update the affected project guidance.
   All uploaded files MUST be stored in Cloudflare R2 and linked to their D1
   records. The backend MUST authorize access to both records and files for the
   relevant company and period. Confirm an upload only after the file and its
-  record are both available. When account-based access is in scope, use Sign in
-  with ChatGPT. [Sites data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections)
+  record are both available. The accountant MVP MUST expose a public Kino login and authorize protected
+  data with a server-validated session for its single fixed account. Preserve
+  the existing D1 owner key across the migration from Site identity. [Sites data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections)
 
 ### Model services
 
@@ -91,7 +90,7 @@ MUST explain its reason and update the affected project guidance.
 ## Development Workflow
 
 Feature plans MUST identify applicable principles and describe how the work will
-be verified. Before accepting a change, the reviewer MUST check that the
+be verified. Before committing a change, the implementer MUST check that the
 implementation meets its acceptance criteria, inspect the verification results,
 and resolve any unmet constitutional requirement.
 
@@ -120,15 +119,9 @@ outcomes, and the planted exceptions relevant to the change.
   changes to shared contracts and integration. Parallel implementers MUST have
   separate worktrees or disjoint file ownership. Tasks that change the same
   shared files MUST be sequenced.
-- Every implementation task MUST have an implementer sub-agent using a lighter
-  model and a separate reviewer sub-agent using a higher-capability model. The
-  reviewer MUST check the task's acceptance criteria, shared contracts, and
-  applicable unit-test results. The orchestrator MUST route findings back to the
-  implementer and obtain review approval before accepting the task.
-- After review approval, the orchestrator MUST integrate each task in its own
-  Git commit before marking it complete. The commit message MUST identify the
-  task. The orchestrator MUST record the test and review results and keep
-  unrelated workspace changes out of the commit.
+- The implementer MUST run the quickest local check that demonstrates the task's acceptance criterion, record the result, fix any failure and commit the task separately with its ID. The orchestrator can implement integration tasks.
+- Build and deploy the integrated application once per completed feature phase. Verify the phase on the existing Kino Site and record the deployed version. Keep independent agents working on later tasks while a phase is publishing.
+- This amendment applies to pending work from 5 December 2026. Earlier per-task reviews and deployments remain valid. The change shortens the hackathon feedback cycle by grouping releases and assigning verification to the implementer.
 
 ## Governance
 
@@ -147,10 +140,9 @@ version for wording corrections and clarifications that preserve meaning. Record
 the amendment date when the constitution changes and retain the original
 ratification date.
 
-The 4.0 amendment moves assistant inference and client-request drafting to the
-maintainer’s chosen free NVIDIA developer endpoint. Existing installations configure
-`NVIDIA_API_KEY` and restart the Worker. Saved workspaces and drafts use their
-existing D1 schema. The separate document-extraction feature retains its own
-service requirements.
+The 6.1 amendment incorporates NVIDIA-backed assistant chat into the authenticated
+month-end application. Configure `NVIDIA_API_KEY` on its Worker and apply the
+additive chat migration to the existing review database. The document reader
+continues to use its configured extraction service.
 
-**Version**: 4.0.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-05
+**Version**: 6.1.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-05

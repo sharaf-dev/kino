@@ -1,0 +1,13 @@
+.editor, .editor fieldset { display: grid; gap: .75rem; }
+.editor { border-top: 1px solid #d5e3dc; padding-top: 1rem; }
+.editor h3, .editor legend, .assumptions summary { font-weight: 650; }
+.editor label { display: grid; gap: .3rem; }
+.editor select, .editor textarea, .editor input, .editor button {
+  background: white; border: 1px solid #b8ccc1; border-radius: .4rem; padding: .45rem .65rem;
+}
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.actions button { color: #19533d; cursor: pointer; font-weight: 600; }
+.actions button:disabled { opacity: .55; }
+.assumptions { background: #fff; border: 1px solid #d5e3dc; border-radius: .65rem; padding: 1rem; }
+.assumptions summary { cursor: pointer; }
+.assumptions li { margin-top: .7rem; }

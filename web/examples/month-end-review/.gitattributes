@@ -1,0 +1,3 @@
+# Fixture digests cover exact original bytes, including CSV line endings.
+originals/** -text
+originals/**/*.pdf binary
