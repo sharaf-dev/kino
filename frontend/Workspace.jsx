@@ -239,6 +239,22 @@ function Chat({ snapshot, open, setOpen, run, running, failure, showDetail, edit
       <div className="assistant-scroll" ref={scroll}>
         <p id="assistant-status" role="status">{running ? (running.mode === "review" ? "Reviewing this month…" : "Kino is checking your question…") : failure?.text}</p>
         {failure && <button className="button" onClick={() => run(failure.command)} disabled={busy || !!running}>Retry {failure.command.mode === "chat" ? "question" : "review"}</button>}
+        {(snapshot.earlierMessages?.length ?? 0) > 0 && <details className="assistant-archive">
+          <summary>Earlier evidence</summary>
+          <p className="ref">These replies refer to records as they were before the latest change.</p>
+          <div className="assistant-archive-messages">
+            {snapshot.earlierMessages.map((message) => <article key={message.id}
+              className={`assistant-message ${message.role === "user" ? "from-accountant" : ""}`}>
+              <h3>{message.role === "user" ? "You" : message.mode === "review" ? "Month review" : "Kino"}</h3>
+              <p>{message.content}</p>
+              {message.privacy && <div className="assistant-evidence">
+                <button className="button" onClick={() => showDetail({
+                  type: "privacy", privacy: message.privacy, historical: true,
+                })}>What the AI saw then</button>
+              </div>}
+            </article>)}
+          </div>
+        </details>}
         <div id="assistant-history" role="log" aria-label="Accounting conversation" aria-live="polite">
           {!snapshot.messages.length && <p>Hi, I’m Kino. {snapshot.rows.length
             ? "I can help you check a flagged payment or work out what to ask your client."
@@ -513,7 +529,8 @@ export default function Workspace() {
   const banner = error ? <p className="notice warn" role="alert">{error}</p> : status ? <p className="notice" role="status">{status}</p> : null;
   const title = {
     transaction: row?.party, document: doc?.number || doc?.file || "Supporting document",
-    privacy: "What the AI sees", sample: "Replace this month with the sample?", sign: "Sign off this month?",
+    privacy: dialog?.historical ? "What the AI saw then" : "What the AI sees",
+    sample: "Replace this month with the sample?", sign: "Sign off this month?",
     draft: "Client request", statement: "Import bank statement", proof: "Upload supporting proof",
   }[dialog?.type];
   const privacy = dialog?.privacy ?? [...snapshot.messages].reverse().find((message) => message.privacy)?.privacy;
@@ -681,7 +698,9 @@ export default function Workspace() {
           {doc.fileId && !signed && <button className="button" onClick={() => setDialog({ type: "proof", replaceId: doc.id })}>Upload corrected proof</button>}
         </div>
       </>}
-      {dialog.type === "privacy" && <p className="detail-copy">Kino masks account numbers and personal names in questions and evidence sent to the model. Originals stay in this workspace.</p>}
+      {dialog.type === "privacy" && <p className="detail-copy">{dialog.historical
+        ? "This preview shows what Kino used when it answered with the earlier evidence."
+        : "Kino masks account numbers and personal names in questions and evidence sent to the model. Originals stay in this workspace."}</p>}
       {dialog.type === "privacy" && (privacy
         ? privacy.local ? <p>Kino answered this question locally. No model request was made.</p>
           : <pre tabIndex={0}>{typeof privacy === "string" ? privacy : JSON.stringify(privacy, null, 2)}</pre>

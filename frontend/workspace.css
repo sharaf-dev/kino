@@ -994,9 +994,27 @@ pre {
   padding: 4px 0 10px;
 }
 
-#assistant-history {
+#assistant-history,
+.assistant-archive-messages {
   display: grid;
   gap: 15px;
+}
+
+.assistant-archive {
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.assistant-archive summary {
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 650;
+  color: var(--green);
+}
+
+.assistant-archive-messages {
+  margin-top: 10px;
 }
 
 .assistant-message {

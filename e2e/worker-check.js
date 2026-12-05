@@ -1,14 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { accountant, model, startWorker } from "./worker-harness.mjs";
 
-test("compiled Worker persists an edited November proposal and serves an original from R2", async ({ page }) => {
+test("compiled Worker persists an edited November proposal and earlier chat, and serves an original from R2", async ({ page, browser }) => {
   const worker = await startWorker();
   const identity = { "oai-authenticated-user-id": accountant, "oai-authenticated-user-email": "fixture@kino.test" };
+  function authorizeRoute(route) {
+    if (new URL(route.request().url()).origin !== worker.url.origin) return route.abort();
+    return route.continue({ headers: { ...route.request().headers(), ...identity } });
+  }
   try {
-    await page.route("**/*", (route) => {
-      if (new URL(route.request().url()).origin !== worker.url.origin) return route.abort();
-      return route.continue({ headers: { ...route.request().headers(), ...identity } });
-    });
+    await page.route("**/*", authorizeRoute);
     const workspace = new URL("/api/workspace", worker.url);
     expect((await page.request.get(workspace.href)).status()).toBe(401);
     await page.goto(worker.url.href);
@@ -43,6 +44,7 @@ test("compiled Worker persists an edited November proposal and serves an origina
     expect((await page.request.get(invoice.href, { headers: identity })).status()).toBe(404);
     await invoiceDetail.getByRole("button", { name: "Close" }).click();
     expect(worker.providerCalls).toHaveLength(4);
+    const earlierDuplicateQuestion = worker.providerCalls[1].messages.at(-1).content;
 
     await chat.getByRole("textbox", { name: "Ask Kino" }).fill("What should I ask for the RM 2,400 Ah Seng Hardware payment?");
     await chat.getByRole("button", { name: "Send question" }).click();
@@ -53,6 +55,7 @@ test("compiled Worker persists an edited November proposal and serves an origina
     await expect(page.getByRole("dialog")).toContainText("A quotation shows a proposed purchase.");
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
     expect(worker.providerCalls).toHaveLength(7);
+    const earlierQuotationQuestion = worker.providerCalls[4].messages.at(-1).content;
     expect(JSON.stringify(worker.providerCalls)).not.toMatch(/Soon Lee|Ah Seng|Mr Tan/);
     await reply.getByRole("button", { name: "What the AI sees" }).click();
     await expect(page.getByRole("dialog")).toContainText("NVIDIA NIM");
@@ -98,6 +101,71 @@ test("compiled Worker persists an edited November proposal and serves an origina
     expect(await storedFile.text()).toBe(original);
     expect((await page.request.get(proof.href)).status()).toBe(401);
     await expect(chat.getByRole("log")).toContainText("38 transactions, 49 documents, 5 open rows");
+    await expect(log).not.toContainText("Were these separate purchases?");
+    await expect(log).not.toContainText("The quotation records a proposed purchase");
+    await expect(chat.getByRole("button", { name: "Review this month", exact: true })).toHaveCount(0);
+    const earlier = chat.locator(".assistant-archive");
+    await earlier.getByText("Earlier evidence", { exact: true }).click();
+    await expect(earlier).toContainText("38 transactions, 48 documents, 5 open rows");
+    await expect(earlier).toContainText("Were these separate purchases?");
+    await expect(earlier).toContainText("The quotation records a proposed purchase");
+    await expect(earlier.getByRole("button", { name: /Soon Lee|Supplier invoice|Quotation|Use draft/ })).toHaveCount(0);
+    await earlier.getByRole("button", { name: "What the AI saw then", exact: true }).last().click();
+    const oldPreview = page.getByRole("dialog", { name: "What the AI saw then" });
+    await expect(oldPreview).toContainText("earlier evidence");
+    await expect(oldPreview).toContainText(model);
+    await oldPreview.getByRole("button", { name: "Close" }).click();
+
+    await page.reload();
+    await page.getByRole("button", { name: "Kino assistant", exact: true }).click();
+    await earlier.getByText("Earlier evidence", { exact: true }).click();
+    await expect(earlier).toContainText("Were these separate purchases?");
+    await page.getByLabel("Company", { exact: true }).selectOption("bayu");
+    await expect(chat).toContainText("Bayu Retail");
+    await expect(earlier).toHaveCount(0);
+    await expect(log).not.toContainText("Were these separate purchases?");
+    await page.getByLabel("Company", { exact: true }).selectOption("primary");
+    await expect(chat).toContainText("Seng Hin Trading");
+    await earlier.getByText("Earlier evidence", { exact: true }).click();
+    await expect(earlier).toContainText("Were these separate purchases?");
+
+    const secondSession = await browser.newContext();
+    try {
+      await secondSession.route("**/*", authorizeRoute);
+      const secondPage = await secondSession.newPage();
+      await secondPage.goto(worker.url.href);
+      await secondPage.getByRole("button", { name: "Kino assistant", exact: true }).click();
+      const secondChat = secondPage.getByRole("complementary", { name: "Kino assistant" });
+      await expect(secondChat.getByRole("log")).toContainText("38 transactions, 49 documents, 5 open rows");
+      const secondArchive = secondChat.locator(".assistant-archive");
+      await secondArchive.getByText("Earlier evidence", { exact: true }).click();
+      await expect(secondArchive).toContainText("Were these separate purchases?");
+      await expect(secondChat.getByRole("log")).not.toContainText("Were these separate purchases?");
+    } finally {
+      await secondSession.close();
+    }
+
+    const newQuestion = "What should I verify for the RM 1,180 payments?";
+    const callsBeforeNewQuestion = worker.providerCalls.length;
+    await chat.getByRole("textbox", { name: "Ask Kino" }).fill(newQuestion);
+    await chat.getByRole("button", { name: "Send question" }).click();
+    await expect(reply).toContainText("Were these separate purchases?");
+    await expect(reply.getByRole("button", { name: /Soon Lee.*2026-11-17/ })).toBeVisible();
+    const newChatMessages = worker.providerCalls.slice(callsBeforeNewQuestion).flatMap(({ messages }) => messages
+      .filter((message) => message.role === "user" || message.role === "assistant")
+      .map((message) => message.content));
+    expect(newChatMessages).toEqual(expect.arrayContaining([expect.stringMatching(/what should i verify/i)]));
+    expect(newChatMessages).not.toContain(earlierDuplicateQuestion);
+    expect(newChatMessages).not.toContain(earlierQuotationQuestion);
+
+    await chat.getByRole("button", { name: "Close Kino assistant", exact: true }).click();
+    await page.getByRole("button", { name: /Review Ah Seng Hardware/ }).click();
+    await page.getByLabel("Review note").fill("Verified this payment for the synthetic browser test.");
+    await page.getByRole("button", { name: "Resolve", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Needs attention (4)", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Kino assistant", exact: true }).click();
+    await expect(chat.getByRole("button", { name: "Review this month", exact: true })).toBeVisible();
+    await expect(log).not.toContainText(newQuestion);
   } finally {
     await worker.stop();
   }
