@@ -32,10 +32,10 @@ Each unresolved line has one queue category. Assign Missing proof for absent, am
 | Measure | Computation |
 | --- | --- |
 | Needs attention, Clear, Complete | Count unique open lines. Clear is total minus open. Complete is nearest whole percent of clear divided by total. An empty month shows zero transactions and no division. |
-| Matched tile | All lines with full proof coverage, including open lines with warnings |
-| Missing proof tile | Open Missing proof category, including partial and ambiguous |
-| Flagged tile | Open Flagged category |
-| Assumed tile | Lines with a current Record assumption decision |
+| Matched filter | All lines with full proof coverage, including open lines with warnings |
+| Missing proof filter | Open Missing proof category, including partial and ambiguous |
+| Flagged filter | Open Flagged category |
+| Assumed filter | Lines with a current Record assumption decision |
 
 Search description, reference, signed or absolute displayed amount and flag label inside the selected set. Search and pagination cannot change totals. The Needs attention badge always counts the full month's open queue.
 

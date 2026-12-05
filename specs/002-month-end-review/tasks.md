@@ -78,7 +78,7 @@ In a fresh synthetic company-month, upload proof first, import and replace a sta
 
 ## Phase 4 · US2 · Understand completeness and investigate exceptions (P1)
 
-Using the preprocessed scoped sample, reproduce the four tiles and all five open rows. Inspect evidence and distinguish an ambiguous or partial match from a fully supported line.
+Using the preprocessed scoped sample, verify both summary cards, category counts and all five open rows. Inspect evidence and distinguish an ambiguous or partial match from a fully supported line.
 
 - [X] T015 [P] [US2] **Evidence allocation engine** in `web/src/server/review/allocate.ts`. Implement eligibility, duplicate representatives, party/date/amount windows, pooled invoices, instalments, manual reservations and bounded ambiguity handling per Rules. Return linked amounts, candidates and reasons. Keep set-aside documents inspectable.
   **Requires** F. **Verify** Run labelled assignment evaluation including inclusive boundaries, ambiguous equal candidates, insufficient proof and no double allocation.
@@ -89,7 +89,7 @@ Using the preprocessed scoped sample, reproduce the four tiles and all five open
 - [X] T017 [P] [US2] **Preprocessed November loader** in `web/src/server/review/sample.ts`. Own sample route. Stage versioned synthetic originals and D1 snapshot from T002, then atomically publish the exact preprocessed state. Allow only unsigned primary November 2026 with revision-checked confirmation before replacing occupied data. Handle retry without orphaned visible records.
   **Requires** F. **Verify** Disable the model and load in a disposable primary November scope. Verify every oracle row, all 48 originals, cancellation and rejection in another month.
 
-- [X] T018 [P] [US2] **Completeness and queue view** in `web/src/ui/review/ReviewQueue.tsx`. Own `ReviewQueue.module.css`. Build the green completeness panel, four explained clickable tiles, default queue, open-first all-transactions table, category filters, search and result count. Keep the month badge stable and Review as sole row action.
+- [X] T018 [P] [US2] **Completeness and queue view** in `web/src/ui/review/ReviewQueue.tsx`. Own `ReviewQueue.module.css`. Build the green completeness panel, clickable Clear and Needs attention cards, default queue, open-first all-transactions table, category filters, search and result count. Keep the month badge stable and Review as sole row action.
   **Requires** F. **Verify** Use the typed November data to check overlapping tiles, all five open rows, search and keyboard selection.
 
 - [X] T019 [P] [US2] **Evidence inspection** in `web/src/ui/review/LineReview.tsx`. Own `LineReview.module.css`, `web/src/server/review/line-detail.ts` and line-detail GET. Show statement context, proof amounts, original links, candidates, confidence, all warnings and fallback evidence. Provide a composition slot for US4 editing, with focus return to Review.

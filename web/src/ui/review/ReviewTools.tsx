@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ReviewClient, ReviewErrorResponse, ReviewLineDetail, ReviewSnapshot, RevisionReceipt } from "../../review/contract";
+import type { ReviewClient, ReviewLineDetail, ReviewSnapshot, RevisionReceipt } from "../../review/contract";
+import { errorMessage } from "./client";
+export { errorMessage } from "./client";
 import { DecisionEditor } from "./DecisionEditor";
 import { AssumptionsList } from "./AssumptionsList";
+import { RequestAction } from "./RequestAction";
 import { ReviewQueue } from "./ReviewQueue";
 import { LineReview } from "./LineReview";
 
@@ -13,11 +16,12 @@ export type ReviewToolsProps = {
   onRevisionChange: (receipt: RevisionReceipt) => void;
 };
 
-export function errorMessage(error: ReviewErrorResponse["error"]) {
-  return error.code === "SIGN_IN_REQUIRED" ? "Sign in again to continue." : error.message;
-}
-
 export function ReviewTools({ snapshot, client, onRevisionChange }: ReviewToolsProps) {
+  const periodLabel = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(new Date(snapshot.period + "-01T00:00:00Z"));
+  const statement = snapshot.statement;
+  const reconciled = statement && statement.openingBalanceSen + snapshot.rows.reduce((net, row) =>
+    net + row.moneyInSen - row.moneyOutSen, 0) === statement.closingBalanceSen;
   const [detail, setDetail] = useState<ReviewLineDetail | null>(null);
   const [error, setError] = useState("");
   const [loadingSample, setLoadingSample] = useState(false);
@@ -75,12 +79,14 @@ export function ReviewTools({ snapshot, client, onRevisionChange }: ReviewToolsP
   }
 
   return <>
-    {snapshot.allowedActions.loadSample && <div><button className="rounded-md border bg-white px-4 py-2 font-semibold text-emerald-900 disabled:opacity-50"
-      type="button" disabled={loadingSample} onClick={() => void loadSample()}>{loadingSample ? "Loading sample…" : "Try sample month"}</button></div>}
     {error && <p role="alert">{error}</p>}
     {loadingLine && <p role="status">Opening transaction…</p>}
-    {snapshot.rows.length > 0 && <ReviewQueue rows={snapshot.rows} summary={snapshot.summary} onReview={id => void openLine(id)} />}
+    {snapshot.rows.length > 0 && <ReviewQueue rows={snapshot.rows} summary={snapshot.summary} onReview={id => void openLine(id)}
+      subtitle={`CIMB statement · ${periodLabel}${reconciled ? " · Balance reconciled" : ""}`}
+      toolbar={<RequestAction snapshot={snapshot} client={client} onRevisionChange={onRevisionChange} />} />}
     <AssumptionsList rows={snapshot.rows} />
+    {snapshot.allowedActions.loadSample && <div><button className="rounded-md border bg-white px-4 py-2 font-semibold text-emerald-900 disabled:opacity-50"
+      type="button" disabled={loadingSample} onClick={() => void loadSample()}>{loadingSample ? "Loading sample…" : "Try sample month"}</button></div>}
     {detail && <LineReview scope={snapshot} detail={detail} readOriginal={client.readOriginal} onClose={() => setDetail(null)}>
       <DecisionEditor scope={snapshot} detail={detail} commands={client} canEdit={snapshot.allowedActions.editLines}
         onChange={receipt => { setDetail(receipt.line); onRevisionChange(receipt); }} />

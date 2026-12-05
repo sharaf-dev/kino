@@ -1,0 +1,6 @@
+.actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+.status { background:#fff0db; color:#805110; border-radius:5px; padding:3px 7px; font-size:.78rem; line-height:1.35; font-weight:700; white-space:nowrap; }
+.request { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:38px; padding:8px 13px; border:1px solid #cddbd3; border-radius:7px; background:#fff; color:#20392e; font:inherit; font-size:.875rem; font-weight:650; cursor:pointer; }
+.request:hover:not(:disabled) { background:#f1f7f3; }
+.request:disabled { opacity:.55; cursor:default; }
+.request:focus-visible { outline:2px solid #186346; outline-offset:2px; }

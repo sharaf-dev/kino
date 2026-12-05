@@ -3,7 +3,9 @@
 import { Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReviewDraft } from "../../review/contract";
-import { errorMessage, type ReviewToolsProps } from "./ReviewTools";
+import type { ReviewToolsProps } from "./ReviewTools";
+import { errorMessage } from "./client";
+import styles from "./RequestAction.module.css";
 import { RequestDrawer } from "./RequestDrawer";
 
 export function RequestAction({ snapshot, client, onRevisionChange }: ReviewToolsProps) {
@@ -27,11 +29,12 @@ export function RequestAction({ snapshot, client, onRevisionChange }: ReviewTool
       if (!controller.signal.aborted) setBusy(false);
     }
   }
-  return <div>
+  return <div className={styles.actions}>
+    <span className={styles.status}>Not sent</span>
     <button ref={trigger} type="button" disabled={busy || (!snapshot.draftAvailable && (!snapshot.allowedActions.editDraft || !snapshot.summary.needsAttention))}
-      className="inline-flex items-center gap-2 rounded-md border border-emerald-200 bg-white px-4 py-2 font-semibold text-emerald-950 disabled:opacity-50"
+      className={styles.request}
       onClick={() => void open()}>
-      <Sparkles size={18} color="#a044aa" aria-hidden="true" />
+      <Sparkles size={16} color="#a044aa" aria-hidden="true" />
       {busy ? "Opening request…" : snapshot.draftAvailable ? "View client request" : "Draft client request"}
     </button>
     {error && <p role="alert">{error}</p>}

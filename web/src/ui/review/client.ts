@@ -4,6 +4,10 @@ const endpoint = ({ companyId, period }: ReviewScope) => `/api/reviews/${encodeU
 const record = (kind: string, id: string) => `/${kind}/${encodeURIComponent(id)}`;
 type Method = "GET" | "POST" | "PATCH" | "PUT";
 
+export function errorMessage(error: ReviewErrorResponse["error"]) {
+  return error.code === "SIGN_IN_REQUIRED" ? "Sign in again to continue." : error.message;
+}
+
 function unavailable(): ReviewResult<never> {
   return { ok: false, error: { code: "SERVICE_UNAVAILABLE", message: "Review information is temporarily unavailable.", retry: true } };
 }
