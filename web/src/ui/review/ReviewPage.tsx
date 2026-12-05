@@ -1,12 +1,11 @@
 "use client";
 
-import { Files, List } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ReviewClient, ReviewErrorResponse, ReviewScope, ReviewSnapshot, RevisionReceipt } from "../../review/contract";
+import { CalendarDays, ChevronDown, FolderOpen, Upload } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { CheckProgress, ReviewClient, ReviewErrorResponse, ReviewScope, ReviewSnapshot, RevisionReceipt } from "../../review/contract";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
-import styles from "../workspace/ReviewLanding.module.css";
+import styles from "./ReviewPage.module.css";
 import { CloseMonth } from "./CloseMonth";
-import { RequestAction } from "./RequestAction";
 import { ReviewTools } from "./ReviewTools";
 import { UploadPanel } from "./UploadPanel";
 import { createReviewClient } from "./client";
@@ -16,6 +15,12 @@ const months = Array.from({ length: 12 }, (_, index) => ({
   value: String(index + 1).padStart(2, "0"),
   label: new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, index, 1))),
 }));
+
+
+const emptyProgress: CheckProgress = {
+  revision: 0, pending: 0, completed: 0, failed: 0, total: 0,
+  currentFilenames: [], provisional: false, items: [],
+};
 
 function message(error: ReviewErrorResponse["error"]) {
   return error.code === "SIGN_IN_REQUIRED" ? "Sign in to Kino to continue." : error.message;
@@ -43,6 +48,10 @@ function CompanyMonth({ scope: { companyId, period }, companyName, client, refre
   const [changingPeriod, setChangingPeriod] = useState(false);
   const [loadError, setLoadError] = useState<string>();
   const [review, setReview] = useState<ReviewSnapshot>();
+  const [showFiles, setShowFiles] = useState(false);
+  const fileButton = useRef<HTMLButtonElement>(null);
+  const fileMenu = useRef<HTMLDivElement>(null);
+  const fileMenuId = useId();
   const request = useRef<AbortController | null>(null);
   const active = useRef(false);
   const minimumRevision = useRef(0);
@@ -77,7 +86,11 @@ function CompanyMonth({ scope: { companyId, period }, companyName, client, refre
 
   async function selectPeriod() {
     const next = `${year}-${month}`;
-    if (!/^(?!0000)[0-9]{4}$/.test(year) || next === period || changingPeriod) return;
+    if (next === period || changingPeriod) return;
+    if (!/^(?!0000)[0-9]{4}$/.test(year)) {
+      setSelectionError("Enter a year from 0001 to 9999.");
+      return;
+    }
     setSelectionError(undefined);
     setChangingPeriod(true);
     try {
@@ -87,6 +100,8 @@ function CompanyMonth({ scope: { companyId, period }, companyName, client, refre
       if (result.ok || result.error.code === "SELECTION_CHANGED" || result.error.code === "SIGN_IN_REQUIRED") {
         await refreshWorkspace();
       }
+    } catch {
+      if (active.current) setSelectionError("The period could not be changed. Try again.");
     } finally {
       if (active.current) setChangingPeriod(false);
     }
@@ -97,76 +112,92 @@ function CompanyMonth({ scope: { companyId, period }, companyName, client, refre
     void refreshWorkspace();
   }, [refresh, refreshWorkspace]);
 
+  const { progress, error } = useReviewProgress({
+    scope: { companyId, period },
+    initialProgress: review?.checks ?? emptyProgress,
+    advanceChecks: client.advanceChecks,
+    onRevisionChange: reloadAfterMutation,
+    enabled: !!review && !review.signedAt,
+    processRecompute: true,
+  });
+
+  useEffect(() => {
+    if (!showFiles) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Element && !fileMenu.current?.contains(event.target)
+        && !event.target.closest('[role="dialog"]')) setShowFiles(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [showFiles]);
+
+  const hasRows = !!review?.rows.length;
+  const signed = !!review?.signedAt;
+  const monthLabel = months.find(({ value }) => value === selectedMonth)?.label;
+  const periodChanged = `${year}-${month}` !== period;
+
   return (
     <section className={styles.page}>
       <header className={styles.header}>
-        <h1>Month-end review</h1>
-        <p>{review?.company.name ?? companyName} · CIMB bank statement</p>
+        <div className={styles.heading}>
+          <form className={styles.period} onSubmit={(event) => { event.preventDefault(); void selectPeriod(); }}>
+            <CalendarDays size={16} aria-hidden="true" />
+            <select className={styles.month} aria-label="Month" value={month} disabled={changingPeriod}
+              onChange={(event) => { setMonth(event.target.value); setSelectionError(undefined); }}>
+              {months.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+            <input className={styles.year} aria-label="Year" value={year} disabled={changingPeriod}
+              onChange={(event) => { setYear(event.target.value); setSelectionError(undefined); }}
+              pattern="[0-9]{4}" inputMode="numeric" maxLength={4} required />
+            {periodChanged && <button className={styles.apply} type="submit" disabled={changingPeriod}>
+              {changingPeriod ? "Applying…" : "Apply period"}
+            </button>}
+          </form>
+          <h1>Month-end review</h1>
+          <p>{review?.company.name ?? companyName} · CIMB business account</p>
+        </div>
+        {review && <div className={styles.toolbar} role="group" aria-label="Review actions">
+          <div className={styles.fileControl} ref={fileMenu}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || event.defaultPrevented || !showFiles
+                || !event.currentTarget.contains(event.target as Node)) return;
+              event.preventDefault();
+              setShowFiles(false);
+              fileButton.current?.focus();
+            }}>
+            <button ref={fileButton} type="button" className={styles.button} disabled={changingPeriod}
+              aria-expanded={showFiles} aria-controls={fileMenuId}
+              onClick={() => setShowFiles((open) => !open)}>
+              {signed ? <FolderOpen size={16} aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}
+              {signed ? "Inspect files" : "Upload files"}
+              <ChevronDown size={13} aria-hidden="true" />
+            </button>
+            <div className={styles.filePopover} id={fileMenuId} hidden={!showFiles}>
+              <UploadPanel snapshot={{ ...review, checks: progress }} commands={client}
+                onRevisionChange={reloadAfterMutation} />
+            </div>
+          </div>
+          <CloseMonth snapshot={review} client={client} onRevisionChange={reloadAfterMutation} />
+        </div>}
       </header>
-      <form className="mb-5 flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); void selectPeriod(); }}>
-        <label className="grid gap-1 text-sm font-medium">
-          Month
-          <select className="rounded-md border bg-white p-2" value={month} onChange={(event) => setMonth(event.target.value)} disabled={changingPeriod}>
-            {months.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-1 text-sm font-medium">
-          Year
-          <input className="w-24 rounded-md border bg-white p-2" value={year} onChange={(event) => setYear(event.target.value)}
-            pattern="[0-9]{4}" inputMode="numeric" maxLength={4} required disabled={changingPeriod} />
-        </label>
-        <button type="submit" className="rounded-md border bg-white px-3 py-2 text-sm font-medium disabled:opacity-50"
-          disabled={changingPeriod || `${year}-${month}` === period}>
-          Apply period
-        </button>
-      </form>
-      {selectionError && <p role="alert">{selectionError}</p>}
-      {loadError && <p role="alert">{loadError} <button type="button" onClick={() => { void refresh(); }}>Retry</button></p>}
-      {review ? (
-        <ActiveReview snapshot={review} client={client} onRevisionChange={reloadAfterMutation} />
-      ) : !loadError && <p role="status">Loading review…</p>}
+      <div className={styles.body}>
+        {selectionError && <p role="alert">{selectionError}</p>}
+        {loadError && <p role="alert">{loadError} <button className={styles.apply} type="button" onClick={() => { void refresh(); }}>Retry</button></p>}
+        {error && <p role="status">{message(error)}</p>}
+        {progress.pending > 0 && <p role="status">Checking files and transactions… {progress.pending} pending.</p>}
+        {review ? <>
+          {!hasRows && <section className={styles.empty}>
+            <div className={styles.emptyIcon}><Upload size={25} aria-hidden="true" /></div>
+            <h2>Upload your {monthLabel} {selectedYear} files</h2>
+            <p>Start with a bank statement in CSV or PDF format. Add invoices, receipts or vouchers to check each transaction against its proof.</p>
+            <button className={`${styles.button} ${styles.primary}`} type="button" disabled={changingPeriod}
+              onClick={() => { setShowFiles(true); fileButton.current?.focus(); }}>
+              <Upload size={16} aria-hidden="true" /> Upload files
+            </button>
+          </section>}
+          <ReviewTools snapshot={review} client={client} onRevisionChange={reloadAfterMutation} />
+        </> : !loadError && <p role="status">Loading review…</p>}
+      </div>
     </section>
-  );
-}
-
-function ActiveReview({ snapshot, client, onRevisionChange }: {
-  snapshot: ReviewSnapshot;
-  client: ReviewClient;
-  onRevisionChange: (receipt: RevisionReceipt) => void;
-}) {
-  const { progress, error } = useReviewProgress({
-    scope: snapshot,
-    initialProgress: snapshot.checks,
-    advanceChecks: client.advanceChecks,
-    onRevisionChange,
-    enabled: !snapshot.signedAt,
-    processRecompute: true,
-  });
-  const proofCount = snapshot.files.filter(({ kind }) => kind === "proof").length;
-  return (
-    <div className="grid gap-4">
-      {!snapshot.rows.length && <dl className={styles.metrics}>
-        <div className={styles.metric}>
-          <dt><List aria-hidden="true" size={18} />Transactions</dt><dd>{snapshot.summary.total}</dd>
-        </div>
-        <div className={styles.metric}>
-          <dt><Files aria-hidden="true" size={18} />Supporting documents</dt><dd>{proofCount}</dd>
-        </div>
-      </dl>}
-      {error && <p role="status">{message(error)}</p>}
-      {snapshot.rows.length > 0 ? <details className="rounded-xl border border-emerald-100 bg-white p-4">
-        <summary className="cursor-pointer font-semibold text-emerald-950">
-          {snapshot.signedAt ? "Inspect files" : "Upload or inspect files"} · {proofCount} supporting documents
-        </summary>
-        <UploadPanel snapshot={{ ...snapshot, checks: progress }} commands={client} onRevisionChange={onRevisionChange} />
-      </details> : <UploadPanel snapshot={{ ...snapshot, checks: progress }} commands={client} onRevisionChange={onRevisionChange} />}
-      {snapshot.statement && <p className="text-sm text-slate-700">
-        {snapshot.statement.filename} · Balance reconciled · Closing RM {(snapshot.statement.closingBalanceSen / 100).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-      </p>}
-      {progress.pending > 0 && <p role="status">Checking files and transactions… {progress.pending} pending.</p>}
-      {(snapshot.rows.length > 0 || snapshot.draftAvailable) && <RequestAction snapshot={snapshot} client={client} onRevisionChange={onRevisionChange} />}
-      <ReviewTools snapshot={snapshot} client={client} onRevisionChange={onRevisionChange} />
-      {snapshot.statement && <CloseMonth snapshot={snapshot} client={client} onRevisionChange={onRevisionChange} />}
-    </div>
   );
 }

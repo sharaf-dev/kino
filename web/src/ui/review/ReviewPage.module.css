@@ -1,0 +1,228 @@
+.page {
+  color: #162521;
+}
+
+.header {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1rem;
+  justify-content: space-between;
+  margin-bottom: 1.3rem;
+  position: relative;
+}
+
+.heading {
+  min-width: 0;
+}
+
+.heading h1 {
+  font-size: clamp(1.85rem, 3vw, 2.55rem);
+  font-weight: 720;
+  letter-spacing: -0.046em;
+  line-height: 1.1;
+}
+
+.heading p {
+  color: #586963;
+  font-size: 0.94rem;
+  margin-top: 0.45rem;
+  overflow-wrap: anywhere;
+}
+
+.period {
+  align-items: center;
+  color: #386252;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  font-weight: 680;
+  gap: 0.32rem;
+  margin-bottom: 0.5rem;
+}
+
+.month,
+.year {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  color: inherit;
+  min-height: 1.75rem;
+  padding-inline: 0.2rem;
+}
+
+.month:hover,
+.year:hover {
+  border-color: #d4e2d9;
+}
+
+.year {
+  width: 3rem;
+}
+
+.apply {
+  background: transparent;
+  border: 0;
+  color: #126148;
+  font-size: 0.82rem;
+  font-weight: 680;
+  padding: 0.2rem 0.35rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.button,
+.signed {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #d4dfd8;
+  border-radius: 0.44rem;
+  color: #20382e;
+  display: inline-flex;
+  font-size: 0.84rem;
+  font-weight: 660;
+  gap: 0.43rem;
+  justify-content: center;
+  min-height: 2.38rem;
+  padding: 0.4rem 0.75rem;
+  white-space: nowrap;
+}
+
+.button svg,
+.signed svg {
+  flex: none;
+}
+
+.button:hover:not(:disabled, [aria-disabled="true"]) {
+  background: #edf5f0;
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.button:focus-visible,
+.apply:focus-visible,
+.period input:focus-visible,
+.period select:focus-visible {
+  outline: 2px solid #217355;
+  outline-offset: 3px;
+}
+
+.primary {
+  background: #116249;
+  border-color: #116249;
+  color: white;
+}
+
+.primary:hover:not(:disabled, [aria-disabled="true"]) {
+  background: #094d37;
+}
+
+.signed {
+  background: #e7f2eb;
+  color: #196047;
+}
+
+.filePopover {
+  border-radius: 0.875rem;
+  box-shadow: 0 8px 28px #15332324;
+  inset-inline-end: 0;
+  max-height: min(62vh, 31rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  width: min(42rem, 100%);
+  z-index: 10;
+}
+
+.signOff {
+  position: relative;
+}
+
+.tooltip,
+.toolbarError {
+  background: #173a2c;
+  border-radius: 0.38rem;
+  box-shadow: 0 3px 10px #15332324;
+  color: #fff;
+  font-size: 0.8rem;
+  inset-inline-end: 0;
+  line-height: 1.35;
+  max-width: min(15rem, calc(100vw - 2rem));
+  padding: 0.55rem 0.7rem;
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  width: max-content;
+  z-index: 11;
+}
+
+.tooltip {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.signOff:not([data-tooltip-dismissed]):hover .tooltip,
+.signOff:not([data-tooltip-dismissed]):focus-within .tooltip {
+  visibility: visible;
+}
+
+.body {
+  display: grid;
+  gap: 1rem;
+}
+
+.empty {
+  background: #fff;
+  border: 1px solid #e0e8e3;
+  border-radius: 0.75rem;
+  display: grid;
+  gap: 0.875rem;
+  justify-items: center;
+  padding: clamp(1.5rem, 6vw, 4.25rem) 1.4rem;
+  text-align: center;
+}
+
+.empty h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.empty p {
+  color: #586963;
+  max-width: 29rem;
+}
+
+.emptyIcon {
+  align-items: center;
+  background: #e4f2e9;
+  border-radius: 0.75rem;
+  color: #126148;
+  display: flex;
+  height: 3.25rem;
+  justify-content: center;
+  width: 3.25rem;
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    width: 100%;
+  }
+
+  .filePopover {
+    inset-inline: 0;
+    width: 100%;
+  }
+}
