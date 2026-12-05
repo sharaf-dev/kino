@@ -1,4 +1,5 @@
 import { check } from "../../design-reference/data.js";
+import { sampleDocuments } from "./sample-archive.js";
 
 const profiles = [
   ["primary", "Seng Hin Trading Sdn Bhd", "Mr Tan"],
@@ -95,6 +96,7 @@ export async function snapshot(db, record) {
     WHERE user_id = ? ORDER BY CASE id WHEN 'primary' THEN 0 WHEN 'meranti' THEN 1 WHEN 'bayu' THEN 2 ELSE 3 END, name`,
   [record.user_id]).all();
   const { data } = record;
+  const docs = await sampleDocuments(data);
   return {
     companies,
     company: companies.find(company => company.id === record.company_id),
@@ -102,8 +104,8 @@ export async function snapshot(db, record) {
     revision: record.revision,
     selection: record.token,
     version: record.version,
-    rows: check(data),
-    docs: data.docs,
+    rows: check({ ...data, docs }),
+    docs,
     items: data.items,
     proposal: data.proposal,
     messages: data.messages,

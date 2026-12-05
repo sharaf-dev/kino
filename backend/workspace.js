@@ -102,7 +102,7 @@ function loadSample(data, record, confirmed) {
   }
   const { rows, docs, opening, closing, source } = sampleData();
   resetStatement(data);
-  Object.assign(data, { rows, docs, opening, closing, source });
+  Object.assign(data, { rows, docs, opening, closing, source, sampleId: uuid() });
   delete data.statementFileId;
   activity(data, "Loaded the November demo", "Imported the reconciled statement and synthetic proof batch.");
 }

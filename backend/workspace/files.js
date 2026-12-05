@@ -1,8 +1,9 @@
 import { check, parseStatement, types } from "../../design-reference/data.js";
+import { sampleDocuments, sampleOriginal } from "./sample-archive.js";
 import {
-  activity, changes, currentArgs, currentSnapshot, currentSql, database, digest, fingerprint,
+  activeWorkspace, activity, changes, currentArgs, currentSnapshot, currentSql, database, digest, fingerprint,
   invalidateEvidence, prepare, recordScope, requireInput, resetStatement, scopedWorkspace, scopeSql,
-  stale, updateWorkspace, uuid, validId, validPeriod, validText, WorkspaceError,
+  sampleCompany, samplePeriod, stale, updateWorkspace, uuid, validId, validPeriod, validText, WorkspaceError,
 } from "./store.js";
 
 const proofLimit = 60;
@@ -79,7 +80,7 @@ function verifyReceipt(receipt, hash) {
   if (receipt.fingerprint !== hash) stale("This upload request was already used for a different file.");
 }
 
-function updateEvidence(record, upload, form, id) {
+async function updateEvidence(record, upload, form, id) {
   const { data } = record;
   if (data.signed) stale("This month is signed off and its records are locked.");
   if (upload.kind === "statement") {
@@ -95,7 +96,7 @@ function updateEvidence(record, upload, form, id) {
   const before = check(data);
   if (replaceId !== null) {
     requireInput(validId(replaceId), "Choose a valid supporting document to replace.");
-    if (!data.docs.some(doc => doc.id === replaceId && doc.fileId)) {
+    if (!(await sampleDocuments(data)).some(doc => doc.id === replaceId && doc.fileId)) {
       throw new WorkspaceError(404, "This supporting document is unavailable.");
     }
     data.docs = data.docs.filter(doc => doc.id !== replaceId);
@@ -137,7 +138,7 @@ export async function importFile(env, userId, form) {
   }
   if (record.revision !== command.revision) stale();
   const id = uuid();
-  updateEvidence(record, upload, form, id);
+  await updateEvidence(record, upload, form, id);
   const key = `originals/${id}`;
   const bucket = requireBucket(env);
   try {
@@ -179,16 +180,44 @@ export async function readFile(env, userId, id, params) {
   const companyId = params.get("companyId");
   const period = params.get("period");
   requireInput(validId(id) && validId(companyId) && validPeriod(period), "Choose a valid original file.");
+  if (id.startsWith("sample-")) return readSampleFile(env, db, userId, id, companyId, period);
   const file = await prepare(db, `SELECT name, object_key, content_type FROM files WHERE ${scopeSql} AND id = ?`,
     [userId, companyId, period, id]).first();
   if (!file) throw new WorkspaceError(404, "This original file is unavailable.");
   const object = await requireBucket(env).get(file.object_key);
   if (!object) throw new WorkspaceError(404, "This original file is unavailable.");
-  const name = encodeURIComponent(file.name).replace(/['()*]/g, character => "%" + character.charCodeAt(0).toString(16).toUpperCase());
-  return new Response(object.body, { headers: {
-    "Content-Type": file.content_type,
-    "Content-Disposition": `attachment; filename*=UTF-8''${name}`,
+  const disposition = file.content_type.startsWith("text/csv") ? "attachment" : "inline";
+  return originalResponse(object.body, file.name, file.content_type, disposition);
+}
+
+async function readSampleFile(env, db, userId, id, companyId, period) {
+  const unavailable = () => new WorkspaceError(404, "This original file is unavailable.");
+  if (companyId !== sampleCompany || period !== samplePeriod) throw unavailable();
+  const record = await activeWorkspace(db, userId);
+  if (record.company_id !== companyId || record.period !== period) throw unavailable();
+  const doc = (await sampleDocuments(record.data)).find(doc => doc.fileId === id);
+  if (!doc) throw unavailable();
+  const entry = await sampleOriginal(doc.file);
+  const bucket = requireBucket(env);
+  const contentType = "application/pdf";
+  const key = `sample-originals/${await fingerprint([...recordScope(record), doc.file, entry.crc])}`;
+  const object = await bucket.get(key);
+  const body = object?.body ?? entry.read();
+  if (!object) await bucket.put(key, body, { httpMetadata: { contentType } });
+  const current = await activeWorkspace(db, userId);
+  if (current.token !== record.token || !(await sampleDocuments(current.data)).some(doc => doc.fileId === id)) throw unavailable();
+  return originalResponse(body, doc.file, contentType, "inline");
+}
+
+function originalResponse(body, filename, contentType, disposition) {
+  const name = encodeURIComponent(filename).replace(/['()*]/g, character => "%" + character.charCodeAt(0).toString(16).toUpperCase());
+  return new Response(body, { headers: {
+    "Content-Type": contentType,
+    "Content-Disposition": `${disposition}; filename*=UTF-8''${name}`,
     "Cache-Control": "private, no-store",
+    "Content-Security-Policy": "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
   } });
 }

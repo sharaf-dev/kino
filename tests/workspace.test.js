@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
@@ -99,6 +100,52 @@ test("November sample is scoped and gives the first Soon Lee payment its supplie
   await reject(change(env, sample, { action: "decision", id: first.id, decision: "assumed", note: "Separate." }), 409);
 });
 
+test("the sample supplier invoice is served from a scoped original while its proof is current", async () => {
+  const env = setup();
+  const sample = await change(env, await read(env), { action: "sample" });
+  const invoice = sample.rows.find(row => row.id === "t1").documents[0];
+  const query = new URLSearchParams({ companyId: "primary", period: "2026-11" });
+  assert.ok(invoice.fileId);
+  assert.equal(env.objects.size, 0);
+  await reject(readFile(env, "other", invoice.fileId, query), 403);
+  const response = await readFile(env, accountant, invoice.fileId, query);
+  assert.equal(response.headers.get("content-type"), "application/pdf");
+  assert.match(response.headers.get("content-disposition"), /^inline;.*DOC-119\.pdf/);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  const original = new Uint8Array(await response.arrayBuffer());
+  assert.equal(createHash("sha256").update(original).digest("hex"),
+    "e050edb8b0960129948bc5785719b9e9acb57f177267072b45b09124bde058dd");
+  assert.equal(env.objects.size, 1);
+
+  const other = await change(env, sample, { action: "select", companyId: "meranti" });
+  await reject(readFile(env, accountant, invoice.fileId, query), 404);
+  const returned = await change(env, other, { action: "select", companyId: "primary" });
+  const replaced = await upload(env, returned, { requestId: "statement", confirmed: true });
+  const retained = replaced.docs.find(doc => doc.id === invoice.id);
+  assert.equal(retained.fileId, invoice.fileId);
+  const again = await readFile(env, accountant, retained.fileId, query);
+  assert.deepEqual(new Uint8Array(await again.arrayBuffer()), original);
+  const reloaded = await change(env, replaced, { action: "sample", confirmed: true });
+  const reloadedInvoice = reloaded.docs.find(doc => doc.id === invoice.id);
+  assert.notEqual(reloadedInvoice.fileId, invoice.fileId);
+  await reject(readFile(env, accountant, invoice.fileId, query), 404);
+  await upload(env, reloaded, { kind: "proof", replaceId: invoice.id, requestId: "replace-proof" });
+  await reject(readFile(env, accountant, reloadedInvoice.fileId, query), 404);
+});
+
+test("a previously persisted November sample can open its invoice", async () => {
+  const env = setup();
+  await read(env);
+  const record = env.sqlite.prepare("SELECT state FROM workspaces WHERE company_id = 'primary'").get();
+  const prior = JSON.parse(record.state);
+  prior.docs.push({ id: "d19", file: "DOC-119.pdf", type: "Supplier invoice" });
+  prior.activity.push({ event: "Loaded the November demo" });
+  env.sqlite.prepare("UPDATE workspaces SET state = ? WHERE company_id = 'primary'").run(JSON.stringify(prior));
+  const snapshot = await read(env);
+  const query = new URLSearchParams({ companyId: "primary", period: "2026-11" });
+  assert.equal((await readFile(env, accountant, snapshot.docs[0].fileId, query)).status, 200);
+});
+
 test("imports retain scoped originals and replay an identical request after publication", async () => {
   const env = setup();
   const initial = await read(env);
@@ -106,7 +153,9 @@ test("imports retain scoped originals and replay an identical request after publ
   assert.equal(proof.rows.length, 0);
   assert.equal(proof.docs[0].confidence, "Needs attention");
   const query = new URLSearchParams({ companyId: "primary", period: "2026-11" });
-  assert.equal(await (await readFile(env, accountant, proof.docs[0].fileId, query)).text(), pdf);
+  const originalProof = await readFile(env, accountant, proof.docs[0].fileId, query);
+  assert.match(originalProof.headers.get("content-disposition"), /^inline;/);
+  assert.equal(await originalProof.text(), pdf);
   await reject(readFile(env, accountant, proof.docs[0].fileId, new URLSearchParams({ companyId: "meranti", period: "2026-11" })), 404);
   assert.equal((await upload(env, initial, { kind: "proof" })).docs.length, 1);
   assert.equal(env.objects.size, 1);
@@ -115,7 +164,9 @@ test("imports retain scoped originals and replay an identical request after publ
   assert.equal(statement.rows[0].amount, -100);
   assert.equal(statement.docs[0].fileId, proof.docs[0].fileId);
   assert.ok(statement.statementFileId);
-  assert.equal(await (await readFile(env, accountant, statement.statementFileId, query)).text(), csv);
+  const originalStatement = await readFile(env, accountant, statement.statementFileId, query);
+  assert.match(originalStatement.headers.get("content-disposition"), /^attachment;/);
+  assert.equal(await originalStatement.text(), csv);
   await reject(upload(env, statement, { requestId: "replacement" }), 409);
   await reject(upload(env, statement, { requestId: "invalid", content: csv + "2026-11-04,Fee,x,1,,900\n", confirmed: true }), 400);
   assert.equal(env.objects.size, 2);
