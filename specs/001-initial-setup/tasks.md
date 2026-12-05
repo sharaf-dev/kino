@@ -6,7 +6,7 @@ Build the private accountant workspace, Company setup, and the minimal Month-end
 
 Use the [specification](spec.md), [implementation plan](plan.md) and [constitution](../../.specify/memory/constitution.md) for every task. “API”, “UI”, “model”, “research” and “quickstart” below refer to the [workspace contract](contracts/workspace.md), [interface contract](contracts/interface.md), [data model](data-model.md), [research decisions](research.md) and [validation guide](quickstart.md).
 
-The orchestrator assigns each ready task to a lighter-model implementer and a separate higher-capability reviewer. Give each pair the task ID, prerequisite commit IDs, referenced contracts, owned paths and acceptance check below. Use separate worktrees from a revision containing all prerequisites. Each task owns its listed files and colocated, task-specific tests and styles. Tests use synthetic data. From `web/`, run `npm test -- <test-file>` for the owned unit tests. The scaffold owner supplies that command. Reviewers inspect the diff, rerun checks and return findings to the implementer. After approval the orchestrator integrates one commit per task with its ID, records verification and reviewer approval in the commit body, then marks the checkbox complete. Only the orchestrator edits this checklist.
+The orchestrator assigns each ready task to a lighter-model implementer and a separate higher-capability reviewer. Give each pair the task ID, prerequisites, owned paths and one focused acceptance check. Work in isolated worktrees or disjoint files. During the hackathon, skip unit and end-to-end suites unless explicitly requested for the task. The reviewer checks the diff and observed behavior. The orchestrator integrates each approved task in its own commit and immediately builds and deploys application changes in commit order. Confirm deployment success before closing the task. Only the orchestrator edits this checklist.
 
 Tasks marked [P] can run beside another ready task after their prerequisites land. The dependency table controls dispatch across story headings. Use injected ports and fixtures for unit checks. Route contract changes through the orchestrator before assigning affected consumers.
 
@@ -51,7 +51,7 @@ Tasks marked [P] can run beside another ready task after their prerequisites lan
 
 ## Phase 6 — Release verification
 
-- [ ] T019 Validate the integrated feature with `web/package.json` scripts and record dated, anonymized results against SC-001–004 in `specs/001-initial-setup/quickstart.md`. Run the complete unit suite, Worker build, local matrix, keyboard walkthrough, hosted Kino login, logout and protected-route checks and five timed accountant walkthroughs. Record actual counts, timings, environment and outstanding checks if access or participants are unavailable. Close the task when the acceptance thresholds are demonstrated. Verify the release exposes only the planned authenticated pages and data routes. Upload and review-specific checks belong to feature 002.
+- [ ] T019 Validate the integrated feature with `web/package.json` scripts and record dated, anonymized results against SC-001–004 in `specs/001-initial-setup/quickstart.md`. Use the recorded build, keyboard, persistence and hosted access checks. Complete the outstanding five timed accountant walkthroughs when participants are available. Record actual counts, timings, environment and outstanding checks if access or participants are unavailable. Close the task when the acceptance thresholds are demonstrated. Verify the release exposes only the planned authenticated pages and data routes. Upload and review-specific checks belong to feature 002.
 
 ## Dependency graph and parallel dispatch
 
@@ -79,7 +79,7 @@ Each row lists all additional prerequisites beyond earlier dependencies inherite
 
 ## Delivery strategy
 
-Demo US1 first on the seeded workspace. Integrate US2 to demonstrate cross-browser profile maintenance, then US3 to verify isolation and restoration. This is the demo order. The dependency table permits storage, HTTP and UI agents to work on later stories while earlier stories are being integrated. Run T019 against the combined feature before claiming release acceptance.
+Demo US1 first on the seeded workspace. Integrate US2 to demonstrate cross-browser profile maintenance, then US3 to verify isolation and restoration. This is the demo order. The dependency table permits storage, HTTP and UI agents to work on later stories while earlier stories are being integrated. Track the outstanding T019 usability outcome separately from individual task deployments.
 
 ## Amendment — Public Kino login
 

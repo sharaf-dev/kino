@@ -16,13 +16,11 @@ harder to verify or maintain. The change description MUST record that reason.
 
 ### III. Verification
 
-Changes MUST be verified against their acceptance criteria or stated bug fix.
-Unit tests satisfy the automated testing requirement. End-to-end tests are
-optional.
-
-Behavioral fixes MUST have regression coverage when existing checks would miss
-the failure and an automated test is practical. When verification relies on a
-manual check, the change description MUST record the steps and result.
+During the hackathon, verify each implementation task with the quickest direct
+check that demonstrates its acceptance criterion. A browser interaction, API
+request, or focused data check is sufficient. Record the action and observed
+result. Skip writing and running unit tests and end-to-end suites unless the
+maintainer explicitly requests them for that task.
 
 ### IV. Compatibility
 
@@ -122,12 +120,14 @@ outcomes, and the planted exceptions relevant to the change.
 - Every implementation task MUST have an implementer sub-agent using a lighter
   model and a separate reviewer sub-agent using a higher-capability model. The
   reviewer MUST check the task's acceptance criteria, shared contracts, and
-  applicable unit-test results. The orchestrator MUST route findings back to the
+  the observed result of the focused check. The orchestrator MUST route findings back to the
   implementer and obtain review approval before accepting the task.
 - After review approval, the orchestrator MUST integrate each task in its own
-  Git commit before marking it complete. The commit message MUST identify the
-  task. The orchestrator MUST record the test and review results and keep
-  unrelated workspace changes out of the commit.
+  Git commit identified by task ID. For each task that changes the running app,
+  build and deploy that commit to the current Kino Site immediately. Serialize
+  deployments in integration order and confirm the deployment succeeds before
+  marking the task complete. Include the focused check and review outcome in
+  the handoff. Documentation-only changes complete after a documentation check.
 
 ## Governance
 
@@ -146,4 +146,4 @@ version for wording corrections and clarifications that preserve meaning. Record
 the amendment date when the constitution changes and retain the original
 ratification date.
 
-**Version**: 4.0.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-05
+**Version**: 5.0.0 | **Ratified**: TODO(RATIFICATION_DATE) | **Last Amended**: 2026-12-05

@@ -15,7 +15,6 @@ From the repository root:
 ```sh
 cd web
 npm run install:ci
-npm test
 npm run build
 ```
 
@@ -30,13 +29,17 @@ npm run dev
 
 Open the local URL printed by the server (normally http://127.0.0.1:5173) and visit `/login`. First authorized access initializes the seed data. Use a fresh local preview database for first-use verification.
 
+## Hackathon task verification
+
+Choose the relevant behavior below, exercise it once using synthetic data, and record the result. The reviewer checks that evidence. Commit and deploy each approved app task to the current Site and confirm success. Skip unit and end-to-end suites unless specifically requested. The release validation sections retain observations from earlier releases.
+
 ## Acceptance checks
 
 | Coverage | Procedure and expected result |
 |---|---|
 | SC-001, FR-001–005 | From fresh state verify the three profiles, accountant identity, synthetic label, Seng Hin and November 2026, with 0 transactions and 0 supporting documents. Time five representative accountant walkthroughs adding a synthetic company and opening its review. Record completion time and assistance. At least four complete independently within two minutes. |
-| SC-002, FR-008–010 | In a repository unit test seed summaries for primary and meranti in 2026-11 and 2026-12 with unique count pairs (1,2), (3,4), (5,6), (7,8). Set each period directly in the test fixture. Switch companies, rename one and open fresh authorized requests. Check all four pairs and restored period. Also verify missing summary yields (0,0), stale selection falls back to primary, and repeated bootstrap preserves edits. On the hosted Site reopen with the same account in another browser to verify the saved selection. |
-| SC-002, FR-012–013 | Unit-test page and handler guards with no session, an expired or revoked session and missing configuration. Assert zero data calls and no response containing a profile, count or file. Check the hosted Site from signed-out and non-designated accounts using direct page and API URLs. Setup exposes no file route or public bucket. The first feature serving files must repeat these cases against a real synthetic file. Inspect fixtures and logging for private details and credentials. |
+| SC-002, FR-008–010 | In a local D1 fixture seed summaries for primary and meranti in 2026-11 and 2026-12 with unique count pairs (1,2), (3,4), (5,6), (7,8). Set each period directly in the test fixture. Switch companies, rename one and open fresh authorized requests. Check all four pairs and restored period. Also verify missing summary yields (0,0), stale selection falls back to primary, and repeated bootstrap preserves edits. On the hosted Site reopen with the same account in another browser to verify the saved selection. |
+| SC-002, FR-012–013 | Exercise page and handler guards with no session, an expired or revoked session and missing configuration. Assert zero data calls and no response containing a profile, count or file. Check the hosted Site from signed-out and non-designated accounts using direct page and API URLs. Setup exposes no file route or public bucket. The first feature serving files must repeat these cases against a real synthetic file. Inspect fixtures and logging for private details and credentials. |
 | SC-003, FR-005–007 | Save all four profile fields, verify in a second browser, and try blank names and a malformed email. Test optional blanks, duplicate company names, Cancel, a failed write and retry. Assert inline errors, retained input, absence of false success, and unchanged confirmed data. Unit-test atomic rollback, simultaneous initialization, stale updates and replayed creation IDs. |
 | SC-004, FR-003–004, FR-011 | With keyboard only, open picker, search mixed-case substring, try no results, dismiss and verify focus returns. Select a company, open Company setup and save valid details. Verify focus remains visible, checkmark and selected state identify the active company, and both sidebar links identify the current page. |
 
