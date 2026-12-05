@@ -108,7 +108,10 @@ test("sample counts, provider failure/retry, cited follow-up, editable proposal 
       content: command.mode === "review"
         ? "38 transactions, 48 documents and five open rows. Possible duplicate, unsigned voucher, unusually large payment and amount mismatch."
         : "The two Soon Lee payments share one invoice. Ask whether both payments were for separate purchases.",
-      transactionIds: duplicate.map((row) => row.id), documentIds: [proof.id], privacy: { local: false, turns: [] },
+      transactionIds: duplicate.map((row) => row.id), documentIds: [proof.id],
+      privacy: command.mode === "review"
+        ? { local: false, turns: [] }
+        : { local: false, provider: "NVIDIA NIM", model: "nvidia/nemotron-3.5-lightning-30b-a3b", requests: [] },
     };
     reviewed = { ...current, messages: [...(reviewed?.messages || []), message], proposal };
     await route.fulfill({ json: reviewed });
@@ -136,6 +139,9 @@ test("sample counts, provider failure/retry, cited follow-up, editable proposal 
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await panel(page).getByRole("button", { name: "Retry review" }).click();
   await expect(panel(page).getByRole("log")).toContainText("five open rows");
+  await panel(page).getByRole("button", { name: "What the AI sees" }).click();
+  await expect(page.getByRole("dialog")).toContainText('"turns"');
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
   await ask(page, "What should I ask about those two?");
@@ -300,8 +306,8 @@ test("draft merge preserves questions saved by a second signed-in session", asyn
   }
 });
 
-test("live provider reviews a synthetic CSV, grounds a follow-up and saves an edited draft", async ({ page }) => {
-  test.skip(process.env.KINO_LIVE_BROWSER !== "1", "Set KINO_LIVE_BROWSER=1 to exercise the configured provider.");
+test("live provider NVIDIA NIM reviews a synthetic CSV, grounds a follow-up and saves an edited draft", async ({ page }) => {
+  test.skip(process.env.KINO_LIVE_BROWSER !== "1", "Set KINO_LIVE_BROWSER=1 to exercise the configured NVIDIA NIM provider.");
   test.setTimeout(150_000);
   if (process.env.KINO_LIVE_DIRECT === "1") {
     const origin = new URL(process.env.KINO_BROWSER_URL);
@@ -324,11 +330,16 @@ test("live provider reviews a synthetic CSV, grounds a follow-up and saves an ed
   await page.getByRole("dialog").getByRole("button", { name: "Import statement" }).click();
 
   const chat = panel(page);
-  await expect(chat.getByRole("heading", { name: "Month review", exact: true })).toBeVisible({ timeout: 65_000 });
+  async function waitForReply(heading, retryLabel) {
+    const retry = chat.getByRole("button", { name: retryLabel, exact: true });
+    await expect(heading.or(retry)).toBeVisible({ timeout: 65_000 });
+    if (await retry.isVisible()) throw new Error(await chat.getByRole("status").textContent());
+  }
+  await waitForReply(chat.getByRole("heading", { name: "Month review", exact: true }), "Retry review");
   await expect(chat.getByRole("button", { name: `Synthetic Hardware · ${period}-05` })).toBeVisible();
   await ask(page, "What should I ask the client about the RM 42 payment?");
   const reply = chat.getByRole("log").getByRole("article").last();
-  await expect(reply.getByRole("heading", { name: "Kino", exact: true })).toBeVisible({ timeout: 65_000 });
+  await waitForReply(reply.getByRole("heading", { name: "Kino", exact: true }), "Retry question");
   await expect(reply.getByRole("button", { name: `Synthetic Hardware · ${period}-05` })).toBeVisible();
   const proposal = chat.locator("#assistant-proposal");
   const edited = "Please send the final invoice for the synthetic hardware purchase.";
@@ -338,6 +349,9 @@ test("live provider reviews a synthetic CSV, grounds a follow-up and saves an ed
   await proposal.getByRole("button", { name: "Use draft" }).click();
   await expect(page.getByRole("dialog").getByRole("textbox")).toHaveValue(edited);
   const saved = await snapshot(page);
+  const { provider, model } = saved.messages.at(-1).privacy;
+  expect(provider).toBe("NVIDIA NIM");
+  expect(["nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3.5-super-vl-120b-a12b"]).toContain(model);
   const editedRow = saved.rows.find((row) => row.party === "Synthetic Hardware");
   const removedRow = saved.rows.find((row) => row.party === "Demo Supplies");
   expect(saved.items).toEqual({ [editedRow.id]: edited, [removedRow.id]: "" });

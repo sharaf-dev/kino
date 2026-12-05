@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { accountant, startWorker } from "./worker-harness.mjs";
+import { accountant, model, startWorker } from "./worker-harness.mjs";
 
 test("compiled Worker persists an edited November proposal and serves an original from R2", async ({ page }) => {
   const worker = await startWorker();
@@ -42,7 +42,7 @@ test("compiled Worker persists an edited November proposal and serves an origina
     invoice.searchParams.set("period", "2026-10");
     expect((await page.request.get(invoice.href, { headers: identity })).status()).toBe(404);
     await invoiceDetail.getByRole("button", { name: "Close" }).click();
-    expect(worker.providerCalls).toHaveLength(5);
+    expect(worker.providerCalls).toHaveLength(4);
 
     await chat.getByRole("textbox", { name: "Ask Kino" }).fill("What should I ask for the RM 2,400 Ah Seng Hardware payment?");
     await chat.getByRole("button", { name: "Send question" }).click();
@@ -52,8 +52,12 @@ test("compiled Worker persists an edited November proposal and serves an origina
     await reply.getByRole("button", { name: /Quotation.*QT-2400/ }).click();
     await expect(page.getByRole("dialog")).toContainText("A quotation shows a proposed purchase.");
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
-    expect(worker.providerCalls).toHaveLength(8);
+    expect(worker.providerCalls).toHaveLength(7);
     expect(JSON.stringify(worker.providerCalls)).not.toMatch(/Soon Lee|Ah Seng|Mr Tan/);
+    await reply.getByRole("button", { name: "What the AI sees" }).click();
+    await expect(page.getByRole("dialog")).toContainText("NVIDIA NIM");
+    await expect(page.getByRole("dialog")).toContainText(model);
+    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
     const proposal = chat.locator("#assistant-proposal");
     await expect(proposal.getByRole("textbox", { name: /Ah Seng Hardware/ })).toHaveValue(/final invoice or receipt.*RM 2,400/);
@@ -67,6 +71,10 @@ test("compiled Worker persists an edited November proposal and serves an origina
     expect(savedResponse.ok()).toBeTruthy();
     const saved = await savedResponse.json();
     expect(saved.items).toMatchObject({ t1: edited, t2: "" });
+    expect(saved.messages.at(-1).privacy).toEqual({
+      local: false, provider: "NVIDIA NIM", model,
+      requests: worker.providerCalls.slice(-3).map(({ messages }) => ({ messages })),
+    });
     expect(saved.activity.filter((item) => item.event === "Assistant draft applied")).toHaveLength(1);
     await page.reload();
     await page.getByRole("button", { name: "Draft client request", exact: true }).click();

@@ -6,11 +6,61 @@ import { Miniflare, Response } from "miniflare";
 import { unstable_getMiniflareWorkerOptions } from "wrangler";
 
 export const accountant = "kino_browser_fixture";
-const completed = (output) => Response.json({ status: "completed", output });
-const answer = (value) => completed([{
-  type: "message", role: "assistant",
-  content: [{ type: "output_text", text: JSON.stringify(value) }],
-}]);
+export const model = "nvidia/nemotron-3.5-lightning-30b-a3b";
+const answer = (value) => Response.json({
+  choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(value) } }],
+});
+
+const inspectCall = (amount) => ({
+  id: `browser-inspect-${amount}`,
+  type: "function",
+  function: {
+    name: "inspect_evidence",
+    arguments: JSON.stringify({ transactionIds: [], documentIds: [], parties: [], dates: [], amounts: [amount] }),
+  },
+});
+
+function checkTools(tools) {
+  assert.equal(tools.length, 3);
+  assert.deepEqual(tools.map((tool) => tool.function.name).sort(), ["inspect_evidence", "list_open_exceptions", "workspace_summary"]);
+  for (const { type, function: fn } of tools) {
+    assert.equal(type, "function");
+    assert.equal(fn.strict, true);
+    assert.equal(fn.parameters.type, "object");
+    assert.equal(fn.parameters.additionalProperties, false);
+    const filters = fn.name === "inspect_evidence" ? ["amounts", "dates", "documentIds", "parties", "transactionIds"] : [];
+    assert.deepEqual(Object.keys(fn.parameters.properties).sort(), filters);
+    assert.deepEqual([...fn.parameters.required].sort(), filters);
+    for (const name of filters) {
+      const field = fn.parameters.properties[name];
+      assert.equal(field.type, "array");
+      assert.equal(field.items.type, name === "amounts" ? "number" : "string");
+    }
+  }
+}
+
+function checkResponseSchema(format, name, fields) {
+  assert.equal(format.type, "json_schema");
+  const { json_schema: definition } = format;
+  assert.equal(definition.name, name);
+  assert.equal(definition.strict, true);
+  const { schema } = definition;
+  assert.equal(schema.type, "object");
+  assert.equal(schema.additionalProperties, false);
+  assert.deepEqual([...schema.required].sort(), fields);
+  assert.deepEqual(Object.keys(schema.properties).sort(), fields);
+  return schema.properties;
+}
+
+function checkIds(field, records) {
+  assert.equal(field.type, "array");
+  assert.equal(field.items.type, "string");
+  if (records.length) {
+    assert.deepEqual([...field.items.enum].sort(), records.map(({ id }) => id).sort());
+  } else {
+    assert.equal(field.maxItems, 0);
+  }
+}
 
 export async function startWorker() {
   const config = fileURLToPath(new URL("../dist/server/wrangler.json", import.meta.url));
@@ -28,40 +78,109 @@ export async function startWorker() {
     port: 0,
     modules,
     modulesRoot,
-    bindings: { KINO_ACCOUNTANT_USER_ID: accountant, OPENAI_API_KEY: "synthetic-browser-key" },
+    bindings: { KINO_ACCOUNTANT_USER_ID: accountant, NVIDIA_API_KEY: "synthetic-browser-key" },
     outboundService: async (request) => {
-      assert.equal(request.url, "https://api.openai.com/v1/responses");
+      assert.equal(request.url, "https://integrate.api.nvidia.com/v1/chat/completions");
       assert.equal(request.method, "POST");
       assert.equal(request.headers.get("authorization"), "Bearer synthetic-browser-key");
+      assert.match(request.headers.get("content-type"), /^application\/json\b/);
       const payload = await request.json();
-      assert.equal(payload.store, false);
+      const fields = ["chat_template_kwargs", "max_tokens", "messages", "model", "stream", "temperature"];
+      if (payload.tools) fields.push("tool_choice", "tools");
+      else fields.push("response_format");
+      assert.deepEqual(Object.keys(payload).sort(), fields.sort());
+      assert.equal(payload.temperature, 0.1);
+      assert.equal(payload.model, model);
+      assert.equal(payload.stream, false);
+      assert.deepEqual(payload.chat_template_kwargs, { enable_thinking: false });
+      assert.ok(Number.isInteger(payload.max_tokens) && payload.max_tokens > 0 && payload.max_tokens <= 8192);
+      const { messages } = payload;
+      assert.equal(messages[0]?.role, "system");
+      for (const message of messages) {
+        if (message.role === "tool") {
+          assert.deepEqual(Object.keys(message).sort(), ["content", "role", "tool_call_id"]);
+          assert.equal(typeof message.tool_call_id, "string");
+        } else if (message.tool_calls) {
+          assert.equal(message.role, "assistant");
+          assert.deepEqual(Object.keys(message).sort(), ["content", "role", "tool_calls"]);
+          assert.equal(message.content, null);
+          continue;
+        } else {
+          assert.deepEqual(Object.keys(message).sort(), ["content", "role"]);
+          assert.ok(["system", "user", "assistant"].includes(message.role));
+        }
+        assert.equal(typeof message.content, "string");
+      }
       providerCalls.push(payload);
 
-      if (payload.text.format.name === "kino_chat_topic") return answer({ topic: "evidence" });
-
-      const review = payload.input.some((item) => item.role === "user" && item.content.startsWith("Review the current month."));
-      const question = payload.input.findLast((item) => item.role === "user")?.content || "";
-      const aboutQuotation = /\b2,?400\b/.test(question);
-      const name = review ? "list_open_exceptions" : "inspect_evidence";
-      const callId = `browser-${name}`;
-      const toolResult = payload.input.find((item) => item.type === "function_call_output" && item.call_id === callId);
-      if (!toolResult) {
-        const argumentsObject = review ? {} : {
-          transactionIds: [], documentIds: [], parties: [], dates: [], amounts: [aboutQuotation ? 2400 : 1180],
-        };
-        return completed([{ type: "function_call", call_id: callId, name, arguments: JSON.stringify(argumentsObject) }]);
+      if (messages[0].content.includes("kino_chat_topic")) {
+        assert.equal(payload.tools, undefined);
+        assert.deepEqual(messages.map((message) => message.role), ["system", "user"]);
+        const { topic } = checkResponseSchema(payload.response_format, "kino_chat_topic", ["topic"]);
+        assert.equal(topic.type, "string");
+        assert.deepEqual([...topic.enum].sort(), [
+          "capabilities", "client_requests", "company", "evidence", "imports", "meetings", "outside_scope", "privacy", "review_help",
+        ]);
+        return answer({ topic: "evidence" });
       }
-      const { summary, rows, documents } = JSON.parse(toolResult.output);
-      if (!review && aboutQuotation) {
-        const payment = rows.find((row) => Math.abs(row.amount) === 2400 && row.open && row.quotationIds.length > 0);
+
+      const question = messages.findLast((message) => message.role === "user")?.content || "";
+      const review = question.startsWith("Review the current month");
+      const amount = /\b2,?400\b/.test(question) ? 2400 : 1180;
+      const call = inspectCall(amount);
+      const lastMessage = messages.at(-1);
+      if (review) {
+        assert.equal(payload.tools, undefined);
+        assert.deepEqual(messages.map((message) => message.role), ["system", "user"]);
+      } else {
+        checkTools(payload.tools);
+        assert.match(question, /\b(?:1,?180|2,?400)\b/);
+        if (lastMessage.role !== "tool") {
+          assert.equal(payload.tool_choice, "required");
+          return Response.json({
+            choices: [{ index: 0, finish_reason: "tool_calls", message: { role: "assistant", content: null, tool_calls: [call] } }],
+          });
+        }
+        assert.equal(payload.tool_choice, "auto");
+        assert.equal(lastMessage.tool_call_id, call.id);
+        const assistant = messages.at(-2);
+        assert.equal(assistant.role, "assistant");
+        assert.equal(assistant.tool_calls.length, 1);
+        assert.equal(assistant.tool_calls[0].id, call.id);
+        assert.equal(assistant.tool_calls[0].type, call.type);
+        assert.equal(assistant.tool_calls[0].function.name, call.function.name);
+        assert.deepEqual(JSON.parse(assistant.tool_calls[0].function.arguments), JSON.parse(call.function.arguments));
+      }
+      const lookup = JSON.parse(review ? question.split("\n").at(-1) : lastMessage.content);
+      assert.equal(lookup.tool, review ? "list_open_exceptions" : "inspect_evidence");
+      const { summary, rows, documents } = lookup.result;
+      if (review) {
+        const schema = checkResponseSchema(payload.response_format, "kino_review", ["answer", "documentIds", "draftItems", "transactionIds"]);
+        assert.equal(schema.answer.type, "string");
+        checkIds(schema.transactionIds, rows);
+        checkIds(schema.documentIds, documents);
+        assert.equal(schema.draftItems.type, "array");
+        const openIds = rows.filter((row) => row.open).map((row) => row.id).sort();
+        assert.equal(schema.draftItems.minItems, openIds.length);
+        assert.equal(schema.draftItems.maxItems, openIds.length);
+        const draft = schema.draftItems.items;
+        assert.equal(draft.type, "object");
+        assert.equal(draft.additionalProperties, false);
+        assert.deepEqual([...draft.required].sort(), ["id", "text"]);
+        assert.equal(draft.properties.id.type, "string");
+        assert.equal(draft.properties.text.type, "string");
+        if (openIds.length) assert.deepEqual([...draft.properties.id.enum].sort(), openIds);
+      }
+      if (!review && amount === 2400) {
+        const payment = rows.find((row) => Math.abs(row.amount) === amount && row.open && row.quotationIds.length > 0);
         const quotation = documents.find((doc) => doc.type === "Quotation" && payment?.quotationIds.includes(doc.id));
         assert.ok(payment && quotation, "The bank payment and matching quotation must come from the evidence tool.");
-        const question = `Please send the final invoice or receipt for the RM 2,400 payment to ${payment.party} on ${payment.date}.`;
+        const draft = `Please send the final invoice or receipt for the RM 2,400 payment to ${payment.party} on ${payment.date}.`;
         return answer({
-          answer: `The quotation records a proposed purchase. ${question}`,
+          answer: `The quotation records a proposed purchase. ${draft}`,
           transactionIds: [payment.id],
           documentIds: [quotation.id],
-          draftItems: [{ id: payment.id, text: question }],
+          draftItems: [{ id: payment.id, text: draft }],
         });
       }
       const drafts = review ? rows.filter((row) => row.open) : [];
