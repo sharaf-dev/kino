@@ -2,6 +2,12 @@ import type { ReviewResult, SignOffReceipt, SignOffRequest, StoredReviewScope } 
 import { operationFingerprint, publishReviewMutation, reviewFailure } from "./guard";
 import { currentReviewJobInput } from "./jobs";
 
+// Aliases o and m refer to an upload operation and its review month.
+export const unsettledReviewUpload = `o.kind IN ('statement', 'proof', 'sample')
+  AND o.state IN ('reserved', 'staged', 'validating', 'awaiting_confirmation')
+  AND (o.expires_at IS NULL OR o.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  AND (o.state = 'reserved' OR o.expected_generation IS m.statement_generation)`;
+
 export function readSignOffRequest(value: unknown): SignOffRequest | null {
   if (!value || typeof value !== "object" || !("confirmed" in value) || value.confirmed !== true
     || !("expectedRevision" in value) || typeof value.expectedRevision !== "number"
@@ -38,10 +44,7 @@ export async function signOffReview(
             AND j.status IN ('queued', 'running', 'failed') AND ${currentReviewJobInput})
           AND NOT EXISTS (SELECT 1 FROM review_upload_operations AS o
             WHERE o.owner_id = m.owner_id AND o.company_id = m.company_id AND o.period = m.period
-            AND o.kind IN ('statement', 'proof', 'sample')
-            AND o.state IN ('reserved', 'staged', 'validating', 'awaiting_confirmation')
-            AND (o.expires_at IS NULL OR o.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-            AND o.expected_generation IS m.statement_generation))`,
+            AND ${unsettledReviewUpload}))`,
         params: args, error: { code: "CHECKS_PENDING", message: "Finish outstanding uploads and checks before signing off." },
       },
       {

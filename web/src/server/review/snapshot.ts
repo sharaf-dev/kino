@@ -5,11 +5,9 @@ import type {
 import type { WorkspaceData } from "../../workspace/contract";
 import { decodeWorkspaceSnapshot, prepareWorkspaceSnapshot } from "../store/read";
 import { currentReviewJobInput } from "./jobs";
+import { unsettledReviewUpload } from "./sign-off";
 
 const now = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
-const activeStaging = `o.kind IN ('statement', 'proof', 'sample')
-  AND o.state IN ('staged', 'validating', 'awaiting_confirmation')
-  AND (o.expires_at IS NULL OR o.expires_at > ${now})`;
 
 type MonthSummary = {
   companyId: string;
@@ -71,7 +69,7 @@ function prepareMonth(db: D1Database, scope: StoredReviewScope) {
       EXISTS (
         SELECT 1 FROM review_upload_operations AS o
         WHERE o.owner_id = ?1 AND o.company_id = ?2 AND o.period = ?3
-          AND o.expected_generation IS m.statement_generation AND ${activeStaging}
+          AND ${unsettledReviewUpload}
       ) AS staged,
       EXISTS (
         SELECT 1 FROM review_bank_lines AS b
@@ -168,7 +166,7 @@ function prepareJobs(db: D1Database, scope: StoredReviewScope) {
           OR (j.kind = 'parse' AND j.input_generation IS m.statement_generation AND EXISTS (
             SELECT 1 FROM review_upload_operations AS o
             WHERE o.owner_id = j.owner_id AND o.company_id = j.company_id AND o.period = j.period
-              AND o.staged_object_id = j.file_version_id AND ${activeStaging}
+              AND o.staged_object_id = j.file_version_id AND ${unsettledReviewUpload}
           ))
           OR (j.kind = 'recompute' AND j.input_generation = m.statement_generation)
         ))
