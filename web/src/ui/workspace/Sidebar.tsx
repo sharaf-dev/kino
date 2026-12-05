@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, ChevronDown, Settings } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import type { SidebarProps, WorkspacePath } from "../../workspace/contract";
@@ -148,6 +148,12 @@ export function Sidebar({ snapshot, currentPath, select }: SidebarProps) {
             <small>Accountant</small>
           </span>
         </div>
+        <form action="/api/auth/logout" method="post">
+          <button className={styles.logout} type="submit">
+            <LogOut aria-hidden="true" size={16} />
+            Sign out
+          </button>
+        </form>
       </div>
     </aside>
   );

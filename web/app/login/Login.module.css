@@ -1,0 +1,67 @@
+.screen {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 24px;
+  background: #eef4ef;
+  color: #162521;
+}
+
+.card {
+  width: min(100%, 390px);
+  border: 1px solid #d5e2d8;
+  border-radius: 16px;
+  padding: clamp(24px, 6vw, 40px);
+  background: white;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -.045em;
+}
+
+.brand span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 8px;
+  background: #a8efbd;
+  color: #173e30;
+}
+
+.card h1 {
+  margin: 24px 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.form { display: grid; gap: 8px; }
+.form label { font-size: .875rem; font-weight: 650; }
+.form input:not([type="hidden"]) {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 8px;
+  border: 1px solid #879c90;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.form button {
+  min-height: 44px;
+  margin-top: 4px;
+  border-radius: 8px;
+  background: #18543c;
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.form button:hover { background: #123f2e; }
+.form :focus-visible { outline: 2px solid #196647; outline-offset: 3px; }
+.error { margin: 0 0 16px; color: #9e2929; font-size: .875rem; }

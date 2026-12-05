@@ -217,3 +217,17 @@ describe("WorkspaceProvider", () => {
     expect(screen.queryByText("primary 0/0")).toBeNull();
   });
 });
+
+it("hides workspace content and links back to the current page when the session expires", async () => {
+  navigation.pathname = "/company-setup";
+  const { actions } = renderWorkspace({
+    read: async () => ({ ok: false, error: { code: "SIGN_IN_REQUIRED" } }),
+  });
+
+  await act(async () => { await actions.read(); });
+
+  expect(screen.queryByLabelText("Draft")).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Sign in to Kino" })).toHaveAttribute(
+    "href", "/login?returnTo=%2Fcompany-setup",
+  );
+});

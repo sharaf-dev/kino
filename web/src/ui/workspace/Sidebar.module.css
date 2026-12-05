@@ -92,6 +92,19 @@
 .demo { display: flex; align-items: center; gap: 8px; padding: 10px; color: #b5c7bb; font-size: .875rem; }
 .demo::before { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); content: ""; }
 .identity { display: flex; align-items: center; gap: 10px; border-top: 1px solid #2e4037; padding: 13px 8px 3px; color: white; }
+.logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  border-radius: 7px;
+  padding: 8px;
+  color: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+.logout:hover { background: #25392e; }
 .avatar { border-radius: 50%; background: #e1ebc9; color: #344637; }
 
 .popover {

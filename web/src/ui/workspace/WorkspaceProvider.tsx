@@ -8,6 +8,7 @@ import type {
   WorkspaceProviderProps,
   WorkspaceResult,
 } from "../../workspace/contract";
+import { loginPath } from "../../workspace/login";
 import { createWorkspaceClient } from "./client";
 
 type AccessFailure = { code: "ACCESS_DENIED" } | { code: "SIGN_IN_REQUIRED"; signInPath: string };
@@ -59,15 +60,13 @@ export function WorkspaceProvider({ initialSnapshot, client, children }: Workspa
       blocked.current = { code: "ACCESS_DENIED" };
       setAccessFailure(blocked.current);
     } else if (result.error.code === "SIGN_IN_REQUIRED") {
-      const { pathname, search, hash } = window.location;
-      const returnPath = pathname.startsWith("//") ? "/" : pathname + search + hash;
       blocked.current = {
         code: "SIGN_IN_REQUIRED",
-        signInPath: `/signin-with-chatgpt?return_to=${encodeURIComponent(returnPath)}`,
+        signInPath: loginPath(pathname),
       };
       setAccessFailure(blocked.current);
     }
-  }, []);
+  }, [pathname]);
 
   const finishRead = useCallback((result: WorkspaceResult) => {
     applyResult(result);
@@ -143,7 +142,7 @@ export function WorkspaceProvider({ initialSnapshot, client, children }: Workspa
 
   useEffect(() => {
     if (accessFailure?.code === "SIGN_IN_REQUIRED") {
-      window.location.assign(accessFailure.signInPath);
+      window.location.replace(accessFailure.signInPath);
     }
   }, [accessFailure]);
 
@@ -151,7 +150,7 @@ export function WorkspaceProvider({ initialSnapshot, client, children }: Workspa
     return <main role="alert">Access denied. This workspace is restricted to the designated accountant.</main>;
   }
   if (accessFailure?.code === "SIGN_IN_REQUIRED") {
-    return <main><a href={accessFailure.signInPath}>Sign in with ChatGPT</a></main>;
+    return <main><a href={accessFailure.signInPath}>Sign in to Kino</a></main>;
   }
 
   return (

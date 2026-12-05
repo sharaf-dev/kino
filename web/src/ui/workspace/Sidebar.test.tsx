@@ -19,6 +19,9 @@ test("shows the workspace identity, current route and active company", () => {
   expect(screen.getByText("Synthetic demo data")).toBeVisible();
   expect(screen.getByText("Demo Accountant")).toBeVisible();
   expect(screen.getByText("Accountant")).toBeVisible();
+  const logoutForm = screen.getByRole("button", { name: "Sign out" }).closest("form");
+  expect(logoutForm).toHaveAttribute("action", "/api/auth/logout");
+  expect(logoutForm).toHaveAttribute("method", "post");
   const switcher = screen.getByRole("button", { name: "Switch company" });
   expect(switcher).toHaveAccessibleDescription("Seng Hin Trading Sdn Bhd");
   expect(within(switcher).getByText("SH")).toBeVisible();
