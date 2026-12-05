@@ -87,7 +87,7 @@ function prepareMonth(db: D1Database, scope: StoredReviewScope) {
   `).bind(...scopeValues(scope));
 }
 
-function prepareLines(db: D1Database, scope: StoredReviewScope) {
+export function prepareLines(db: D1Database, scope: StoredReviewScope, lineId?: string) {
   return db.prepare(`
     SELECT b.line_id AS id, b.ordinal, b.date, b.description, b.reference,
       b.money_out_sen AS moneyOutSen, b.money_in_sen AS moneyInSen, b.balance_sen AS balanceSen,
@@ -102,21 +102,21 @@ function prepareLines(db: D1Database, scope: StoredReviewScope) {
     LEFT JOIN review_decisions AS d
       ON d.owner_id = b.owner_id AND d.company_id = b.company_id AND d.period = b.period
       AND d.generation = b.generation AND d.line_id = b.line_id AND d.superseded_at IS NULL
-    WHERE m.owner_id = ? AND m.company_id = ? AND m.period = ?
+    WHERE m.owner_id = ? AND m.company_id = ? AND m.period = ? ${lineId === undefined ? "" : "AND b.line_id = ?"}
     ORDER BY b.ordinal
-  `).bind(...scopeValues(scope));
+  `).bind(...scopeValues(scope), ...(lineId === undefined ? [] : [lineId]));
 }
 
-function prepareWarnings(db: D1Database, scope: StoredReviewScope) {
+export function prepareWarnings(db: D1Database, scope: StoredReviewScope, lineId?: string) {
   return db.prepare(`
     SELECT w.line_id AS lineId, w.code, w.reason
     FROM review_months AS m
     JOIN review_warnings AS w
       ON w.owner_id = m.owner_id AND w.company_id = m.company_id AND w.period = m.period
       AND w.generation = m.statement_generation
-    WHERE m.owner_id = ? AND m.company_id = ? AND m.period = ?
+    WHERE m.owner_id = ? AND m.company_id = ? AND m.period = ? ${lineId === undefined ? "" : "AND w.line_id = ?"}
     ORDER BY w.code
-  `).bind(...scopeValues(scope));
+  `).bind(...scopeValues(scope), ...(lineId === undefined ? [] : [lineId]));
 }
 
 function prepareFiles(db: D1Database, scope: StoredReviewScope) {
@@ -202,7 +202,7 @@ function progress(month: MonthSummary, jobs: StoredJob[]): CheckProgress {
   };
 }
 
-function decodeLines(lines: StoredLine[], warnings: StoredWarning[]): ReviewRow[] {
+export function decodeLines(lines: StoredLine[], warnings: StoredWarning[]): ReviewRow[] {
   const byLine = new Map<string, ReviewRow["warnings"]>();
   for (const { lineId, code, reason } of warnings) {
     const entries = byLine.get(lineId) ?? [];
@@ -220,7 +220,9 @@ function decodeLines(lines: StoredLine[], warnings: StoredWarning[]): ReviewRow[
   }));
 }
 
-function proofReading(file: StoredFile): ProofReading | null {
+export function proofReading(file: Pick<StoredFile,
+  "type" | "readability" | "confidence" | "date" | "totalSen" | "party" | "documentNumber" | "approvalSignature"
+>): ProofReading | null {
   if (!file.type || !file.readability || !file.confidence) return null;
   const confidence = JSON.parse(file.confidence) as Confidence;
   return {
