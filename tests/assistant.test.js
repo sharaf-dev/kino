@@ -45,7 +45,8 @@ test("a grounded follow-up sends only masked context and returns the precise too
     const payload = JSON.parse(options.body);
     assert.equal(payload.stream, false);
     assert.equal(options.headers.Accept, "application/json");
-    assert.deepEqual(payload.chat_template_kwargs, { enable_thinking: false });
+    assert.equal(payload.reasoning_effort, "low");
+    assert.ok(!Object.hasOwn(payload, "chat_template_kwargs"));
     if (sent.length === 0) {
       assert.equal(payload.tools, undefined);
       assert.equal(payload.temperature, 0.1);
@@ -64,7 +65,7 @@ test("a grounded follow-up sends only masked context and returns the precise too
       assert.equal(payload.temperature, 0.1);
       assert.equal(payload.tool_choice, sent.length === 1 ? "required" : "auto");
     }
-    assert.equal(payload.model, "nvidia/nemotron-3.5-lightning-30b-a3b");
+    assert.equal(payload.model, "thinkingmachines/inkling-2-small");
     assert.ok(payload.max_tokens > 0 && payload.max_tokens <= 8192);
     assert.ok(payload.messages.every(message =>
       ["system", "user", "assistant", "tool"].includes(message.role)));
@@ -80,7 +81,7 @@ test("a grounded follow-up sends only masked context and returns the precise too
   assert.match(result.answer, /Synthetic Supplier/);
   assert.deepEqual(result.transactionIds, ["t1"]);
   assert.deepEqual(result.privacy, {
-    local: false, provider: "NVIDIA NIM", model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+    local: false, provider: "NVIDIA NIM", model: "thinkingmachines/inkling-2-small",
     requests: sent.map(messages => ({ messages })),
   });
   assert.deepEqual(sent[2].at(-2), { role: "assistant", content: null, tool_calls: [nativeCall(inspect(["t1"]))] });
@@ -255,7 +256,11 @@ test("reasoning wrappers are discarded with an allowlisted model override", asyn
   });
   assert.deepEqual(result.transactionIds, ["t1"]);
   assert.equal(result.privacy.model, "nvidia/nemotron-3.5-super-vl-120b-a12b");
-  assert.ok(requests.every(request => request.model === "nvidia/nemotron-3.5-super-vl-120b-a12b"));
+  for (const request of requests) {
+    assert.equal(request.model, "nvidia/nemotron-3.5-super-vl-120b-a12b");
+    assert.deepEqual(request.chat_template_kwargs, { enable_thinking: false });
+    assert.ok(!Object.hasOwn(request, "reasoning_effort"));
+  }
   assert.doesNotMatch(JSON.stringify(result.privacy), /private internal reasoning/);
 });
 
@@ -664,4 +669,26 @@ test("chat does not repair refused or truncated completions after a verified loo
       { code: "invalid_provider_response" });
     assert.equal(replies.length, 1);
   }
+});
+
+test("explicit Inkling and Nemotron Lightning use only their supported review options", async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    return complete({ answer: "No open rows.", transactionIds: [], documentIds: [], draftItems: [] });
+  });
+  const run = model => answerQuestion({ ...snapshot, rows: [] }, { ...command, mode: "review" }, {
+    NVIDIA_API_KEY: "synthetic-test-key", NVIDIA_MODEL: model,
+  });
+  const inkling = await run(" thinkingmachines/inkling-2-small ");
+  const nemotron = await run("nvidia/nemotron-3.5-lightning-30b-a3b");
+  assert.equal(inkling.privacy.model, "thinkingmachines/inkling-2-small");
+  assert.equal(nemotron.privacy.model, "nvidia/nemotron-3.5-lightning-30b-a3b");
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].model, inkling.privacy.model);
+  assert.equal(requests[0].reasoning_effort, "low");
+  assert.ok(!Object.hasOwn(requests[0], "chat_template_kwargs"));
+  assert.equal(requests[1].model, nemotron.privacy.model);
+  assert.deepEqual(requests[1].chat_template_kwargs, { enable_thinking: false });
+  assert.ok(!Object.hasOwn(requests[1], "reasoning_effort"));
 });

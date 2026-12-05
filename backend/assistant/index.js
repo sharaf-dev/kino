@@ -1,9 +1,7 @@
 import { buildMaskedContext } from "./context.js";
 import { localGuidance, guidanceFor } from "./guidance.js";
-import { AssistantProviderError, runAssistant } from "./provider.js";
+import { AssistantProviderError, nvidiaModel, runAssistant } from "./provider.js";
 
-const defaultModel = "nvidia/nemotron-3.5-lightning-30b-a3b";
-const allowedModels = new Set([defaultModel, "nvidia/nemotron-3.5-super-vl-120b-a12b"]);
 const turnLimit = 8;
 const maximumQuestionLength = 2_000;
 
@@ -47,10 +45,7 @@ export async function answerQuestion(snapshot, command, env, signal) {
 
   const apiKey = env.NVIDIA_API_KEY?.trim();
   if (!apiKey) throw new AssistantProviderError("provider_credentials", 503, "The assistant service configuration needs attention.");
-  const model = env.NVIDIA_MODEL?.trim() || defaultModel;
-  if (!allowedModels.has(model)) {
-    throw new AssistantProviderError("provider_model", 503, "Select a supported free NVIDIA model in the assistant configuration.");
-  }
+  const { model } = nvidiaModel(env.NVIDIA_MODEL);
   const privacy = { local: false, provider: "NVIDIA NIM", model, requests: [] };
   const result = await runAssistant(payload, {
     apiKey,

@@ -1,6 +1,14 @@
 import { validateResult } from './context.js';
 import { topics, routingInstructions, guidanceFor } from './guidance.js';
 
+const defaultModel = 'thinkingmachines/inkling-2-small';
+const nemotronOptions = { chat_template_kwargs: { enable_thinking: false } };
+const modelOptions = new Map([
+  [defaultModel, { reasoning_effort: 'low' }],
+  ['nvidia/nemotron-3.5-lightning-30b-a3b', nemotronOptions],
+  ['nvidia/nemotron-3.5-super-vl-120b-a12b', nemotronOptions],
+]);
+
 const endpoint = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const statusEndpoint = 'https://api.nvcf.nvidia.com/v2/nvcf/exec/status/';
 const requestIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -61,6 +69,15 @@ class AssistantProviderError extends Error {
     this.status = status;
   }
 }
+function nvidiaModel(configured) {
+  const model = configured?.trim() || defaultModel;
+  const options = modelOptions.get(model);
+  if (!options) {
+    throw new AssistantProviderError('provider_model', 503, 'Select a supported free NVIDIA model in the assistant configuration.');
+  }
+  return { model, ...options };
+}
+
 const invalid = () => new AssistantProviderError('invalid_provider_response', 502, 'The assistant could not verify its response against this workspace.');
 const cents = amount => Math.round(amount * 100);
 const sumAmounts = items => items.reduce((sum, item) => sum + cents(item.amount), 0) / 100;
@@ -171,7 +188,7 @@ async function readResponse(response) {
 }
 
 async function request(body, { apiKey, fetchImpl, signal, observe }) {
-  const serialized = JSON.stringify({ ...body, stream: false, chat_template_kwargs: { enable_thinking: false } });
+  const serialized = JSON.stringify({ ...body, ...nvidiaModel(body.model), stream: false });
   if (new TextEncoder().encode(serialized).byteLength > 240_000) {
     throw new AssistantProviderError('context_too_large', 503, 'There is too much evidence for this request. Try asking about a specific transaction.');
   }
@@ -445,4 +462,4 @@ Include all open row IDs and their actual supporting evidence.`;
   throw invalid();
 }
 
-export { runAssistant, AssistantProviderError };
+export { runAssistant, AssistantProviderError, nvidiaModel };
