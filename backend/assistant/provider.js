@@ -108,7 +108,7 @@ async function request(body, { apiKey, fetchImpl, signal, observe }) {
   observe?.(body.input.slice(), body.text.format.name === topicFormat.name);
   let response;
   try {
-    response = await fetchImpl('https://api.openai.com/v1/responses', { method: 'POST', redirect: 'error',
+    response = await fetchImpl('https://api.openai.com/v1/responses', { method: 'POST', redirect: 'manual',
       headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' }, body: serialized, signal });
     if (response.ok) return await response.json();
   } catch {

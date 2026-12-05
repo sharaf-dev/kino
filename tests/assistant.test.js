@@ -53,6 +53,19 @@ test("rate limits retain a retry interval and keep provider error details privat
     error.status === 429 && error.retryAfterSeconds === 17 && !error.message.includes("private provider details"));
 });
 
+test("provider redirects are rejected without resending credentials", async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    requests.push({ url, redirect: options.redirect, authorization: options.headers.Authorization });
+    return new Response(null, { status: 302, headers: { Location: "https://example.test/redirect" } });
+  });
+  await assert.rejects(ask("What happened with the RM 1,180 payment?", { OPENAI_API_KEY: "synthetic-test-key" }),
+    { status: 502, message: "The assistant service could not complete the request." });
+  assert.deepEqual(requests, [{
+    url: "https://api.openai.com/v1/responses", redirect: "manual", authorization: "Bearer synthetic-test-key",
+  }]);
+});
+
 test("citations require records actually read by a tool", async (t) => {
   const upstream = [
     complete([message({ topic: "evidence" })]),
