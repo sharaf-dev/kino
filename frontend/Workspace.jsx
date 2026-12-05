@@ -195,6 +195,7 @@ function Chat({ snapshot, open, setOpen, run, running, failure, showDetail, edit
   const toggle = useRef(null);
   const input = useRef(null);
   const scroll = useRef(null);
+  const composing = useRef(false);
   const [question, setQuestion] = useState("");
   const locked = snapshot.approved || snapshot.signed;
   const proposal = snapshot.proposal
@@ -218,6 +219,12 @@ function Chat({ snapshot, open, setOpen, run, running, failure, showDetail, edit
     setOpen(false);
     toggle.current?.focus();
   }
+  function sendOnEnter(event) {
+    if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat && !running && !busy && question.trim()) event.currentTarget.form?.requestSubmit();
+  }
   return <div id="assistant-widget">
     <button type="button" ref={toggle} id="assistant-toggle" aria-label="Kino assistant" aria-controls="assistant-panel"
       aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>
@@ -233,7 +240,9 @@ function Chat({ snapshot, open, setOpen, run, running, failure, showDetail, edit
         <p id="assistant-status" role="status">{running ? (running.mode === "review" ? "Reviewing this month…" : "Kino is checking your question…") : failure?.text}</p>
         {failure && <button className="button" onClick={() => run(failure.command)} disabled={busy || !!running}>Retry {failure.command.mode === "chat" ? "question" : "review"}</button>}
         <div id="assistant-history" role="log" aria-label="Accounting conversation" aria-live="polite">
-          {!snapshot.messages.length && <p>Ask how to use Kino, or review this month’s bank lines and supporting documents.</p>}
+          {!snapshot.messages.length && <p>Hi, I’m Kino. {snapshot.rows.length
+            ? "I can help you check a flagged payment or work out what to ask your client."
+            : "I can show you how to add a bank statement and supporting documents."}</p>}
           {snapshot.messages.map((message) => <article key={message.id}
             className={`assistant-message ${message.role === "user" ? "from-accountant" : ""}`}>
             <h3>{message.role === "user" ? "You" : message.mode === "review" ? "Month review" : "Kino"}</h3>
@@ -283,7 +292,9 @@ function Chat({ snapshot, open, setOpen, run, running, failure, showDetail, edit
       }}>
         <label htmlFor="assistant-question">Ask Kino</label>
         <textarea id="assistant-question" ref={input} maxLength={2000} rows={2} placeholder="What can you help me with?" required value={question}
-          onChange={(event) => setQuestion(event.target.value)} />
+          aria-describedby="assistant-question-hint" onChange={(event) => setQuestion(event.target.value)} onKeyDown={sendOnEnter}
+          onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }} />
+        <small id="assistant-question-hint" className="ref">Enter to send · Shift+Enter for a new line</small>
         <button className="button primary" disabled={busy || !!running || !question.trim()}>Send question</button>
       </form>
     </aside>

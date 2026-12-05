@@ -52,24 +52,75 @@ async function ask(page, question) {
   await panel(page).getByRole("button", { name: "Send question" }).click();
 }
 
-test("keyboard and narrow-screen chat use locally answered guidance in an empty workspace", async ({ page, request }) => {
+test("narrow-screen chat welcomes the accountant, sends by keyboard and answers locally", async ({ page, request }) => {
   expect((await request.get("/api/workspace")).status()).toBe(401);
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);
-  await select(page, "bayu", "02", "2077");
+  const year = String(2100 + Math.floor(Math.random() * 7000));
+  await select(page, "bayu", "02", year);
+  await expect(page.getByRole("main").getByText(`Bayu Retail Sdn Bhd · February ${year} · CIMB bank statement`)).toBeVisible();
   const toggle = page.getByRole("button", { name: "Kino assistant", exact: true });
   await toggle.focus();
   await page.keyboard.press("Enter");
-  await expect(panel(page).getByRole("textbox", { name: "Ask Kino" })).toBeFocused();
-  await expect(panel(page)).toContainText("Bayu Retail Sdn Bhd · February 2077");
+  const chat = panel(page);
+  const editor = chat.getByRole("textbox", { name: "Ask Kino" });
+  const send = chat.getByRole("button", { name: "Send question" });
+  const log = chat.getByRole("log");
+  const reply = log.getByRole("article").last();
+  const submitted = [];
+  let releaseGreeting;
+  const greetingGate = new Promise((resolve) => { releaseGreeting = resolve; });
+  await page.route(assistantURL, async (route) => {
+    const { question } = route.request().postDataJSON();
+    submitted.push(question);
+    if (question === "Hi") await greetingGate;
+    await route.continue();
+  });
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveAccessibleDescription(/Enter to send.*Shift\+Enter for a new line/);
+  await expect(chat).toContainText(`Bayu Retail Sdn Bhd · February ${year}`);
+  await expect(log).toContainText("Hi, I’m Kino.");
+  await expect(log).toContainText("add a bank statement and supporting documents");
+  try {
+    await editor.fill("   ");
+    await expect(send).toBeDisabled();
+    await editor.press("Enter");
+    await editor.fill("Hi");
+    await editor.press("Shift+Enter");
+    await expect(editor).toHaveValue("Hi\n");
+    await editor.dispatchEvent("keydown", { key: "Enter", repeat: true });
+    await editor.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+    await editor.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
+    await editor.dispatchEvent("compositionstart", { data: "Hi" });
+    await editor.dispatchEvent("keydown", { key: "Enter" });
+    await editor.dispatchEvent("compositionend", { data: "Hi" });
+    expect(submitted).toEqual([]);
+    await editor.press("Enter");
+    await expect.poll(() => submitted).toEqual(["Hi"]);
+    await editor.fill("Question while running");
+    await expect(send).toBeDisabled();
+    await editor.press("Enter");
+    await expect(editor).toHaveValue("Question while running");
+    expect(submitted).toEqual(["Hi"]);
+  } finally {
+    releaseGreeting();
+  }
+  await expect(reply.getByText(/^Hi[!,.]/i)).toBeVisible();
+  await expect(reply).toContainText(/bank statement/i);
+  await expect(editor).toHaveValue("Question while running");
   await ask(page, "What can you help me with?");
-  await expect(panel(page).getByRole("log")).toContainText(/Upload files, then Bank statement/i);
-  await panel(page).getByRole("button", { name: "What the AI sees" }).last().click();
+  await expect(log.getByText("What can you help me with?", { exact: true })).toBeVisible();
+  await expect(reply).toContainText(/bank statement/i);
+  await expect(reply).toContainText(/flagged|flags/i);
+  await expect(reply).toContainText(/client/i);
+  await reply.getByRole("button", { name: "What the AI sees" }).click();
   await expect(page.getByRole("dialog")).toContainText("No model request was made.");
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await ask(page, "Can you set up a meeting agenda?");
-  await expect(panel(page).getByRole("log")).toContainText(/meeting planning/i);
-  await expect(panel(page).getByRole("button", { name: "Use draft" })).toHaveCount(0);
+  await expect(reply).toContainText(/can.t plan meetings/i);
+  await expect(reply).toContainText(/bank statement/i);
+  expect(submitted).toEqual(["Hi", "What can you help me with?", "Can you set up a meeting agenda?"]);
+  await expect(chat.getByRole("button", { name: "Use draft" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.keyboard.press("Escape");
   await expect(panel(page)).toBeHidden();
