@@ -23,3 +23,8 @@ T05 and T06 received independent review. The adapter passed the 48-test unit sui
 - [x] T09 — Align Inkling’s provider and workspace deadlines with observed free-endpoint latency. Add a targeted run-lease check and let the live browser test wait for the configured deadline.
 
 T07–T09 received independent review. All 52 unit tests, the Worker build, TypeScript check, four controlled browser scenarios, the compiled Worker fixture, and the live Inkling CSV workflow passed.
+
+## Chat experience
+
+- [ ] T10 — Update local guidance and model instructions for a friendly, helpful tone. Check actual help, scope boundaries, neutral draft wording and evidence grounding. Own `backend/assistant/` and `tests/assistant.test.js`.
+- [ ] T11 — Improve the chat welcome and verify Enter to send, Shift+Enter for a new line, composition safety and Send-button behavior in the browser. Own the chat component and its focused browser test.

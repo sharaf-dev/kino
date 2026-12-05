@@ -26,3 +26,5 @@ The live browser imported two synthetic payments and retried the review after th
 A live Inkling call on the November fixture finished in 156 seconds. It returned the checker’s counts of 38 bank rows, 48 documents and five open rows, described all four warning types, and produced one question for each open bank row. Inkling now has a three-minute deadline for a complete review or chat turn.
 
 With the revised deadline, the opt-in browser suite completed a fresh CSV import, review, cited follow-up, draft edit and reload using Inkling. All five browser scenarios passed. The compiled Worker test and 52 unit tests also passed.
+
+Live Inkling follow-ups on the November fixture also passed. The RM 1,180 answer cited both bank rows and their single supplier invoice. The RM 2,400 answer cited the Ah Seng Hardware payment and quotation and drafted a request for the final invoice or receipt.
