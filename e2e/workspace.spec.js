@@ -111,7 +111,7 @@ test("sample counts, provider failure/retry, cited follow-up, editable proposal 
       transactionIds: duplicate.map((row) => row.id), documentIds: [proof.id],
       privacy: command.mode === "review"
         ? { local: false, turns: [] }
-        : { local: false, provider: "NVIDIA NIM", model: "nvidia/nemotron-3.5-lightning-30b-a3b", requests: [] },
+        : { local: false, provider: "NVIDIA NIM", model: "thinkingmachines/inkling-2-small", requests: [] },
     };
     reviewed = { ...current, messages: [...(reviewed?.messages || []), message], proposal };
     await route.fulfill({ json: reviewed });
@@ -351,7 +351,7 @@ test("live provider NVIDIA NIM reviews a synthetic CSV, grounds a follow-up and 
   const saved = await snapshot(page);
   const { provider, model } = saved.messages.at(-1).privacy;
   expect(provider).toBe("NVIDIA NIM");
-  expect(["nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3.5-super-vl-120b-a12b"]).toContain(model);
+  expect(model).toBe(process.env.KINO_EXPECTED_MODEL?.trim() || "thinkingmachines/inkling-2-small");
   const editedRow = saved.rows.find((row) => row.party === "Synthetic Hardware");
   const removedRow = saved.rows.find((row) => row.party === "Demo Supplies");
   expect(saved.items).toEqual({ [editedRow.id]: edited, [removedRow.id]: "" });

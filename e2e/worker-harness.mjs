@@ -6,7 +6,7 @@ import { Miniflare, Response } from "miniflare";
 import { unstable_getMiniflareWorkerOptions } from "wrangler";
 
 export const accountant = "kino_browser_fixture";
-export const model = "nvidia/nemotron-3.5-lightning-30b-a3b";
+export const model = "thinkingmachines/inkling-2-small";
 const answer = (value) => Response.json({
   choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(value) } }],
 });
@@ -85,14 +85,14 @@ export async function startWorker() {
       assert.equal(request.headers.get("authorization"), "Bearer synthetic-browser-key");
       assert.match(request.headers.get("content-type"), /^application\/json\b/);
       const payload = await request.json();
-      const fields = ["chat_template_kwargs", "max_tokens", "messages", "model", "stream", "temperature"];
+      const fields = ["max_tokens", "messages", "model", "reasoning_effort", "stream", "temperature"];
       if (payload.tools) fields.push("tool_choice", "tools");
       else fields.push("response_format");
       assert.deepEqual(Object.keys(payload).sort(), fields.sort());
       assert.equal(payload.temperature, 0.1);
       assert.equal(payload.model, model);
       assert.equal(payload.stream, false);
-      assert.deepEqual(payload.chat_template_kwargs, { enable_thinking: false });
+      assert.equal(payload.reasoning_effort, "low");
       assert.ok(Number.isInteger(payload.max_tokens) && payload.max_tokens > 0 && payload.max_tokens <= 8192);
       const { messages } = payload;
       assert.equal(messages[0]?.role, "system");
