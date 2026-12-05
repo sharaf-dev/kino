@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, foreignKey, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 const periodPattern = "[0-9][0-9][0-9][0-9]-[0-9][0-9]";
 
@@ -56,4 +56,20 @@ export const companyMonthSummaries = sqliteTable("company_month_summaries", {
   check("company_month_summaries_valid_supporting_document_count", sql`
     typeof(${table.supportingDocumentCount}) = 'integer' AND ${table.supportingDocumentCount} >= 0
   `),
+]);
+
+export const kinoSessions = sqliteTable("kino_sessions", {
+  tokenHash: text("token_hash").primaryKey().notNull(),
+  credentialHash: text("credential_hash").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+}, (table) => [
+  index("kino_sessions_expiry").on(table.expiresAt),
+]);
+
+export const kinoLoginAttempts = sqliteTable("kino_login_attempts", {
+  windowStart: integer("window_start").notNull(),
+  clientHash: text("client_hash").notNull(),
+  attempts: integer("attempts").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.windowStart, table.clientHash] }),
 ]);
