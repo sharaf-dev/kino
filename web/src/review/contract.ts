@@ -282,6 +282,7 @@ export interface ReviewClient {
   suggestDraft(request: ScopedCommand<DraftSuggestRequest>): Promise<ReviewResult<DraftSuggestReceipt>>;
   saveDraft(request: ScopedMutation<DraftSaveRequest>): Promise<ReviewResult<ReviewDraft>>;
   previewDraftEmail(request: ScopedCommand<DraftEmailRequest>): Promise<ReviewResult<DraftEmailPreview>>;
+  cleanMonth(request: ScopedMutation<RevisionRequest & { confirmed: true }>): Promise<ReviewResult<RevisionReceipt>>;
   loadSample(request: ScopedMutation<SampleRequest>): Promise<ReviewResult<ReviewSnapshot | StagedOperationReceipt>>;
   signOff(request: ScopedMutation<SignOffRequest>): Promise<ReviewResult<SignOffReceipt>>;
   exportCsv(request: ScopedRead): Promise<ReviewResult<Download>>;
