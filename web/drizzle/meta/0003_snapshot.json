@@ -1,0 +1,2915 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "4f7057b2-3339-4c5d-a74d-5c214bfde200",
+  "prevId": "c526ac18-5f74-4309-8cea-0fdad0b1a6be",
+  "tables": {
+    "companies": {
+      "name": "companies",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "contact_name": {
+          "name": "contact_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "companies_owner_id_company_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id"
+          ],
+          "name": "companies_owner_id_company_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "companies_positive_version": {
+          "name": "companies_positive_version",
+          "value": "typeof(\"companies\".\"version\") = 'integer' AND \"companies\".\"version\" > 0"
+        }
+      }
+    },
+    "company_month_summaries": {
+      "name": "company_month_summaries",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "transaction_count": {
+          "name": "transaction_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "supporting_document_count": {
+          "name": "supporting_document_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "company_month_summaries_owner_id_company_id_companies_owner_id_company_id_fk": {
+          "name": "company_month_summaries_owner_id_company_id_companies_owner_id_company_id_fk",
+          "tableFrom": "company_month_summaries",
+          "tableTo": "companies",
+          "columnsFrom": [
+            "owner_id",
+            "company_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "company_month_summaries_owner_id_company_id_period_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "name": "company_month_summaries_owner_id_company_id_period_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "company_month_summaries_valid_period": {
+          "name": "company_month_summaries_valid_period",
+          "value": "\n    \"company_month_summaries\".\"period\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'\n    AND length(CAST(\"company_month_summaries\".\"period\" AS BLOB)) = 7\n    AND substr(\"company_month_summaries\".\"period\", 6, 2) BETWEEN '01' AND '12'\n  "
+        },
+        "company_month_summaries_valid_transaction_count": {
+          "name": "company_month_summaries_valid_transaction_count",
+          "value": "\n    typeof(\"company_month_summaries\".\"transaction_count\") = 'integer' AND \"company_month_summaries\".\"transaction_count\" >= 0\n  "
+        },
+        "company_month_summaries_valid_supporting_document_count": {
+          "name": "company_month_summaries_valid_supporting_document_count",
+          "value": "\n    typeof(\"company_month_summaries\".\"supporting_document_count\") = 'integer' AND \"company_month_summaries\".\"supporting_document_count\" >= 0\n  "
+        }
+      }
+    },
+    "kino_login_attempts": {
+      "name": "kino_login_attempts",
+      "columns": {
+        "window_start": {
+          "name": "window_start",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "client_hash": {
+          "name": "client_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "kino_login_attempts_window_start_client_hash_pk": {
+          "columns": [
+            "window_start",
+            "client_hash"
+          ],
+          "name": "kino_login_attempts_window_start_client_hash_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "kino_sessions": {
+      "name": "kino_sessions",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "credential_hash": {
+          "name": "credential_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "kino_sessions_expiry": {
+          "name": "kino_sessions_expiry",
+          "columns": [
+            "expires_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "review_bank_lines": {
+      "name": "review_bank_lines",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "line_id": {
+          "name": "line_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ordinal": {
+          "name": "ordinal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "date": {
+          "name": "date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "money_out_sen": {
+          "name": "money_out_sen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "money_in_sen": {
+          "name": "money_in_sen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "balance_sen": {
+          "name": "balance_sen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "party_key": {
+          "name": "party_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'Other'"
+        },
+        "proof_state": {
+          "name": "proof_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'provisional'"
+        },
+        "proof_reasons": {
+          "name": "proof_reasons",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        },
+        "review_category": {
+          "name": "review_category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "link_mode": {
+          "name": "link_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'auto'"
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "review_lines_source_order": {
+          "name": "review_lines_source_order",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "ordinal"
+          ],
+          "isUnique": true
+        },
+        "review_lines_queue_order": {
+          "name": "review_lines_queue_order",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "review_category",
+            "date",
+            "ordinal"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "review_bank_lines_owner_id_company_id_period_generation_review_statement_generations_owner_id_company_id_period_generation_fk": {
+          "name": "review_bank_lines_owner_id_company_id_period_generation_review_statement_generations_owner_id_company_id_period_generation_fk",
+          "tableFrom": "review_bank_lines",
+          "tableTo": "review_statement_generations",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_bank_lines_owner_id_company_id_period_generation_line_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "name": "review_bank_lines_owner_id_company_id_period_generation_line_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_lines_valid_ordinal": {
+          "name": "review_lines_valid_ordinal",
+          "value": "typeof(\"review_bank_lines\".\"ordinal\") = 'integer' AND \"review_bank_lines\".\"ordinal\" >= 0"
+        },
+        "review_lines_valid_amounts": {
+          "name": "review_lines_valid_amounts",
+          "value": "\n    typeof(\"review_bank_lines\".\"money_out_sen\") = 'integer' AND \"review_bank_lines\".\"money_out_sen\" >= 0 AND typeof(\"review_bank_lines\".\"money_in_sen\") = 'integer' AND \"review_bank_lines\".\"money_in_sen\" >= 0\n    AND ((\"review_bank_lines\".\"money_out_sen\" > 0 AND \"review_bank_lines\".\"money_in_sen\" = 0) OR (\"review_bank_lines\".\"money_in_sen\" > 0 AND \"review_bank_lines\".\"money_out_sen\" = 0))\n    AND typeof(\"review_bank_lines\".\"balance_sen\") = 'integer'\n  "
+        },
+        "review_lines_valid_category": {
+          "name": "review_lines_valid_category",
+          "value": "\"review_bank_lines\".\"category\" IN ('Sales', 'Purchases', 'Rent', 'Utilities', 'Wages', 'EPF and SOCSO', 'Transport', 'Repairs and maintenance', 'Professional fees', 'Bank charges', 'Platform fees', 'Petty cash', 'Drawings (personal)', 'Other')"
+        },
+        "review_lines_valid_proof_state": {
+          "name": "review_lines_valid_proof_state",
+          "value": "\"review_bank_lines\".\"proof_state\" IN ('matched', 'partly_matched', 'missing_proof', 'no_proof_expected', 'provisional')"
+        },
+        "review_lines_valid_queue_category": {
+          "name": "review_lines_valid_queue_category",
+          "value": "\"review_bank_lines\".\"review_category\" IN ('missing_proof', 'flagged', 'payment_purpose')"
+        },
+        "review_lines_valid_link_mode": {
+          "name": "review_lines_valid_link_mode",
+          "value": "\"review_bank_lines\".\"link_mode\" IN ('auto', 'manual')"
+        }
+      }
+    },
+    "review_check_jobs": {
+      "name": "review_check_jobs",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "job_id": {
+          "name": "job_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "input_revision": {
+          "name": "input_revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "input_generation": {
+          "name": "input_generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "file_version_id": {
+          "name": "file_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'queued'"
+        },
+        "attempt": {
+          "name": "attempt",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lease_expires_at": {
+          "name": "lease_expires_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_error": {
+          "name": "last_error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "review_jobs_file_input": {
+          "name": "review_jobs_file_input",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "kind",
+            "file_version_id",
+            "input_revision"
+          ],
+          "isUnique": true,
+          "where": "\"review_check_jobs\".\"file_version_id\" IS NOT NULL"
+        },
+        "review_jobs_generation_input": {
+          "name": "review_jobs_generation_input",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "kind",
+            "input_generation",
+            "input_revision"
+          ],
+          "isUnique": true,
+          "where": "\"review_check_jobs\".\"file_version_id\" IS NULL"
+        },
+        "review_jobs_claimable": {
+          "name": "review_jobs_claimable",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "status",
+            "lease_expires_at",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "review_check_jobs_owner_id_company_id_period_review_months_owner_id_company_id_period_fk": {
+          "name": "review_check_jobs_owner_id_company_id_period_review_months_owner_id_company_id_period_fk",
+          "tableFrom": "review_check_jobs",
+          "tableTo": "review_months",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_check_jobs_owner_id_company_id_period_input_generation_review_statement_generations_owner_id_company_id_period_generation_fk": {
+          "name": "review_check_jobs_owner_id_company_id_period_input_generation_review_statement_generations_owner_id_company_id_period_generation_fk",
+          "tableFrom": "review_check_jobs",
+          "tableTo": "review_statement_generations",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "input_generation"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_check_jobs_owner_id_company_id_period_file_version_id_review_file_versions_owner_id_company_id_period_file_version_id_fk": {
+          "name": "review_check_jobs_owner_id_company_id_period_file_version_id_review_file_versions_owner_id_company_id_period_file_version_id_fk",
+          "tableFrom": "review_check_jobs",
+          "tableTo": "review_file_versions",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "file_version_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "file_version_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_check_jobs_owner_id_company_id_period_job_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "job_id"
+          ],
+          "name": "review_check_jobs_owner_id_company_id_period_job_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_jobs_valid_kind": {
+          "name": "review_jobs_valid_kind",
+          "value": "\"review_check_jobs\".\"kind\" IN ('parse', 'extract', 'recompute')"
+        },
+        "review_jobs_valid_status": {
+          "name": "review_jobs_valid_status",
+          "value": "\"review_check_jobs\".\"status\" IN ('queued', 'running', 'completed', 'failed')"
+        },
+        "review_jobs_valid_revision": {
+          "name": "review_jobs_valid_revision",
+          "value": "typeof(\"review_check_jobs\".\"input_revision\") = 'integer' AND \"review_check_jobs\".\"input_revision\" >= 0"
+        },
+        "review_jobs_valid_attempt": {
+          "name": "review_jobs_valid_attempt",
+          "value": "typeof(\"review_check_jobs\".\"attempt\") = 'integer' AND \"review_check_jobs\".\"attempt\" >= 0"
+        },
+        "review_jobs_valid_input": {
+          "name": "review_jobs_valid_input",
+          "value": "\n    (\"review_check_jobs\".\"kind\" IN ('parse', 'extract') AND \"review_check_jobs\".\"file_version_id\" IS NOT NULL)\n    OR (\"review_check_jobs\".\"kind\" = 'recompute' AND \"review_check_jobs\".\"file_version_id\" IS NULL AND \"review_check_jobs\".\"input_generation\" IS NOT NULL)\n  "
+        },
+        "review_jobs_valid_lease": {
+          "name": "review_jobs_valid_lease",
+          "value": "\n    (\"review_check_jobs\".\"status\" = 'running' AND \"review_check_jobs\".\"lease_token\" IS NOT NULL AND \"review_check_jobs\".\"lease_expires_at\" IS NOT NULL)\n    OR (\"review_check_jobs\".\"status\" <> 'running' AND \"review_check_jobs\".\"lease_token\" IS NULL AND \"review_check_jobs\".\"lease_expires_at\" IS NULL)\n  "
+        }
+      }
+    },
+    "review_cleanups": {
+      "name": "review_cleanups",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_key": {
+          "name": "request_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "object_key": {
+          "name": "object_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "review_cleanups_owner_id_company_id_period_review_months_owner_id_company_id_period_fk": {
+          "name": "review_cleanups_owner_id_company_id_period_review_months_owner_id_company_id_period_fk",
+          "tableFrom": "review_cleanups",
+          "tableTo": "review_months",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_cleanups_owner_id_company_id_period_request_key_object_key_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "request_key",
+            "object_key"
+          ],
+          "name": "review_cleanups_owner_id_company_id_period_request_key_object_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "review_client_responses": {
+      "name": "review_client_responses",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "line_id": {
+          "name": "line_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "response_id": {
+          "name": "response_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "response": {
+          "name": "response",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "review_client_responses_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk": {
+          "name": "review_client_responses_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk",
+          "tableFrom": "review_client_responses",
+          "tableTo": "review_bank_lines",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_client_responses_owner_id_company_id_period_generation_line_id_response_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id",
+            "response_id"
+          ],
+          "name": "review_client_responses_owner_id_company_id_period_generation_line_id_response_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "review_decisions": {
+      "name": "review_decisions",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "line_id": {
+          "name": "line_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "decision_id": {
+          "name": "decision_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "verification_reference": {
+          "name": "verification_reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "assumption": {
+          "name": "assumption",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor": {
+          "name": "actor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "basis_fingerprint": {
+          "name": "basis_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "input_basis": {
+          "name": "input_basis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "superseded_at": {
+          "name": "superseded_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "review_decisions_active": {
+          "name": "review_decisions_active",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "isUnique": true,
+          "where": "\"review_decisions\".\"superseded_at\" IS NULL"
+        }
+      },
+      "foreignKeys": {
+        "review_decisions_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk": {
+          "name": "review_decisions_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk",
+          "tableFrom": "review_decisions",
+          "tableTo": "review_bank_lines",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_decisions_owner_id_company_id_period_generation_line_id_decision_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id",
+            "decision_id"
+          ],
+          "name": "review_decisions_owner_id_company_id_period_generation_line_id_decision_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_decisions_valid_action": {
+          "name": "review_decisions_valid_action",
+          "value": "\"review_decisions\".\"action\" IN ('resolve', 'dismiss', 'assume')"
+        },
+        "review_decisions_valid_category": {
+          "name": "review_decisions_valid_category",
+          "value": "\"review_decisions\".\"category\" IN ('Sales', 'Purchases', 'Rent', 'Utilities', 'Wages', 'EPF and SOCSO', 'Transport', 'Repairs and maintenance', 'Professional fees', 'Bank charges', 'Platform fees', 'Petty cash', 'Drawings (personal)', 'Other')"
+        },
+        "review_decisions_recorded_reason": {
+          "name": "review_decisions_recorded_reason",
+          "value": "\n    length(trim(coalesce(\"review_decisions\".\"note\", ''))) > 0\n    OR (\"review_decisions\".\"action\" = 'resolve' AND length(trim(coalesce(\"review_decisions\".\"verification_reference\", ''))) > 0)\n  "
+        }
+      }
+    },
+    "review_draft_items": {
+      "name": "review_draft_items",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "line_id": {
+          "name": "line_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ordinal": {
+          "name": "ordinal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "question": {
+          "name": "question",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "date": {
+          "name": "date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "amount_sen": {
+          "name": "amount_sen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "party": {
+          "name": "party",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "review_category": {
+          "name": "review_category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "requested_action": {
+          "name": "requested_action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "review_draft_items_order": {
+          "name": "review_draft_items_order",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "ordinal"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "review_draft_items_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk": {
+          "name": "review_draft_items_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk",
+          "tableFrom": "review_draft_items",
+          "tableTo": "review_bank_lines",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_draft_items_owner_id_company_id_period_generation_review_drafts_owner_id_company_id_period_generation_fk": {
+          "name": "review_draft_items_owner_id_company_id_period_generation_review_drafts_owner_id_company_id_period_generation_fk",
+          "tableFrom": "review_draft_items",
+          "tableTo": "review_drafts",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_draft_items_owner_id_company_id_period_generation_line_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "name": "review_draft_items_owner_id_company_id_period_generation_line_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_draft_items_valid_ordinal": {
+          "name": "review_draft_items_valid_ordinal",
+          "value": "typeof(\"review_draft_items\".\"ordinal\") = 'integer' AND \"review_draft_items\".\"ordinal\" >= 0"
+        },
+        "review_draft_items_valid_amount": {
+          "name": "review_draft_items_valid_amount",
+          "value": "typeof(\"review_draft_items\".\"amount_sen\") = 'integer'"
+        },
+        "review_draft_items_valid_category": {
+          "name": "review_draft_items_valid_category",
+          "value": "\"review_draft_items\".\"review_category\" IN ('missing_proof', 'flagged', 'payment_purpose')"
+        },
+        "review_draft_items_valid_question": {
+          "name": "review_draft_items_valid_question",
+          "value": "length(trim(\"review_draft_items\".\"question\")) > 0"
+        }
+      }
+    },
+    "review_drafts": {
+      "name": "review_drafts",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'not_sent'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "review_drafts_owner_id_company_id_period_generation_review_statement_generations_owner_id_company_id_period_generation_fk": {
+          "name": "review_drafts_owner_id_company_id_period_generation_review_statement_generations_owner_id_company_id_period_generation_fk",
+          "tableFrom": "review_drafts",
+          "tableTo": "review_statement_generations",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_drafts_owner_id_company_id_period_generation_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "name": "review_drafts_owner_id_company_id_period_generation_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_drafts_valid_version": {
+          "name": "review_drafts_valid_version",
+          "value": "typeof(\"review_drafts\".\"version\") = 'integer' AND \"review_drafts\".\"version\" >= 1"
+        },
+        "review_drafts_valid_status": {
+          "name": "review_drafts_valid_status",
+          "value": "\"review_drafts\".\"status\" = 'not_sent'"
+        }
+      }
+    },
+    "review_evidence_allocations": {
+      "name": "review_evidence_allocations",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "line_id": {
+          "name": "line_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_version_id": {
+          "name": "file_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_kind": {
+          "name": "file_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'proof'"
+        },
+        "amount_sen": {
+          "name": "amount_sen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin": {
+          "name": "origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "review_allocations_proof_amount": {
+          "name": "review_allocations_proof_amount",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "file_version_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "review_evidence_allocations_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk": {
+          "name": "review_evidence_allocations_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk",
+          "tableFrom": "review_evidence_allocations",
+          "tableTo": "review_bank_lines",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_evidence_allocations_owner_id_company_id_period_file_kind_file_version_id_review_file_versions_owner_id_company_id_period_kind_file_version_id_fk": {
+          "name": "review_evidence_allocations_owner_id_company_id_period_file_kind_file_version_id_review_file_versions_owner_id_company_id_period_kind_file_version_id_fk",
+          "tableFrom": "review_evidence_allocations",
+          "tableTo": "review_file_versions",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "file_kind",
+            "file_version_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "kind",
+            "file_version_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_evidence_allocations_owner_id_company_id_period_generation_line_id_file_version_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id",
+            "file_version_id"
+          ],
+          "name": "review_evidence_allocations_owner_id_company_id_period_generation_line_id_file_version_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_allocations_proof_kind": {
+          "name": "review_allocations_proof_kind",
+          "value": "\"review_evidence_allocations\".\"file_kind\" = 'proof'"
+        },
+        "review_allocations_valid_amount": {
+          "name": "review_allocations_valid_amount",
+          "value": "typeof(\"review_evidence_allocations\".\"amount_sen\") = 'integer' AND \"review_evidence_allocations\".\"amount_sen\" >= 1"
+        },
+        "review_allocations_valid_origin": {
+          "name": "review_allocations_valid_origin",
+          "value": "\"review_evidence_allocations\".\"origin\" IN ('auto', 'manual')"
+        }
+      }
+    },
+    "review_evidence_candidates": {
+      "name": "review_evidence_candidates",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "line_id": {
+          "name": "line_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_version_id": {
+          "name": "file_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_kind": {
+          "name": "file_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'proof'"
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "review_evidence_candidates_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk": {
+          "name": "review_evidence_candidates_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk",
+          "tableFrom": "review_evidence_candidates",
+          "tableTo": "review_bank_lines",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_evidence_candidates_owner_id_company_id_period_file_kind_file_version_id_review_file_versions_owner_id_company_id_period_kind_file_version_id_fk": {
+          "name": "review_evidence_candidates_owner_id_company_id_period_file_kind_file_version_id_review_file_versions_owner_id_company_id_period_kind_file_version_id_fk",
+          "tableFrom": "review_evidence_candidates",
+          "tableTo": "review_file_versions",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "file_kind",
+            "file_version_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "kind",
+            "file_version_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_evidence_candidates_owner_id_company_id_period_generation_line_id_file_version_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id",
+            "file_version_id"
+          ],
+          "name": "review_evidence_candidates_owner_id_company_id_period_generation_line_id_file_version_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_candidates_proof_kind": {
+          "name": "review_candidates_proof_kind",
+          "value": "\"review_evidence_candidates\".\"file_kind\" = 'proof'"
+        }
+      }
+    },
+    "review_file_versions": {
+      "name": "review_file_versions",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_version_id": {
+          "name": "file_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slot_id": {
+          "name": "slot_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "filename": {
+          "name": "filename",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content_type": {
+          "name": "content_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "size_bytes": {
+          "name": "size_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "digest": {
+          "name": "digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "object_key": {
+          "name": "object_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "storage": {
+          "name": "storage",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "predecessor_id": {
+          "name": "predecessor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "current": {
+          "name": "current",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "review_files_object_key": {
+          "name": "review_files_object_key",
+          "columns": [
+            "object_key"
+          ],
+          "isUnique": true
+        },
+        "review_files_slot_kind_version_id": {
+          "name": "review_files_slot_kind_version_id",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "slot_id",
+            "kind",
+            "file_version_id"
+          ],
+          "isUnique": true
+        },
+        "review_files_kind_version_id": {
+          "name": "review_files_kind_version_id",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "kind",
+            "file_version_id"
+          ],
+          "isUnique": true
+        },
+        "review_files_slot_version": {
+          "name": "review_files_slot_version",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "slot_id",
+            "version"
+          ],
+          "isUnique": true
+        },
+        "review_files_current_slot": {
+          "name": "review_files_current_slot",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "slot_id"
+          ],
+          "isUnique": true,
+          "where": "\"review_file_versions\".\"current\" = 1"
+        },
+        "review_files_current_digest": {
+          "name": "review_files_current_digest",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "kind",
+            "current",
+            "digest"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "review_file_versions_owner_id_company_id_period_review_months_owner_id_company_id_period_fk": {
+          "name": "review_file_versions_owner_id_company_id_period_review_months_owner_id_company_id_period_fk",
+          "tableFrom": "review_file_versions",
+          "tableTo": "review_months",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_file_versions_owner_id_company_id_period_slot_id_kind_predecessor_id_review_file_versions_owner_id_company_id_period_slot_id_kind_file_version_id_fk": {
+          "name": "review_file_versions_owner_id_company_id_period_slot_id_kind_predecessor_id_review_file_versions_owner_id_company_id_period_slot_id_kind_file_version_id_fk",
+          "tableFrom": "review_file_versions",
+          "tableTo": "review_file_versions",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "slot_id",
+            "kind",
+            "predecessor_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "slot_id",
+            "kind",
+            "file_version_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_file_versions_owner_id_company_id_period_file_version_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "file_version_id"
+          ],
+          "name": "review_file_versions_owner_id_company_id_period_file_version_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_files_valid_kind": {
+          "name": "review_files_valid_kind",
+          "value": "\"review_file_versions\".\"kind\" IN ('statement', 'proof')"
+        },
+        "review_files_valid_version": {
+          "name": "review_files_valid_version",
+          "value": "typeof(\"review_file_versions\".\"version\") = 'integer' AND \"review_file_versions\".\"version\" >= 1"
+        },
+        "review_files_valid_size": {
+          "name": "review_files_valid_size",
+          "value": "typeof(\"review_file_versions\".\"size_bytes\") = 'integer' AND \"review_file_versions\".\"size_bytes\" >= 0"
+        },
+        "review_files_valid_digest": {
+          "name": "review_files_valid_digest",
+          "value": "length(\"review_file_versions\".\"digest\") = 64 AND \"review_file_versions\".\"digest\" NOT GLOB '*[^0-9a-f]*'"
+        },
+        "review_files_valid_storage": {
+          "name": "review_files_valid_storage",
+          "value": "\"review_file_versions\".\"storage\" IN ('staged', 'available')"
+        },
+        "review_files_valid_current": {
+          "name": "review_files_valid_current",
+          "value": "\"review_file_versions\".\"current\" IN (0, 1) AND (\"review_file_versions\".\"current\" = 0 OR \"review_file_versions\".\"storage\" = 'available')"
+        },
+        "review_files_valid_predecessor": {
+          "name": "review_files_valid_predecessor",
+          "value": "\n    (\"review_file_versions\".\"version\" = 1 AND \"review_file_versions\".\"predecessor_id\" IS NULL)\n    OR (\"review_file_versions\".\"version\" > 1 AND \"review_file_versions\".\"predecessor_id\" IS NOT NULL AND \"review_file_versions\".\"predecessor_id\" <> \"review_file_versions\".\"file_version_id\")\n  "
+        }
+      }
+    },
+    "review_months": {
+      "name": "review_months",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "statement_generation": {
+          "name": "statement_generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "statement_file_version_id": {
+          "name": "statement_file_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "statement_source": {
+          "name": "statement_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "opening_balance_sen": {
+          "name": "opening_balance_sen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "closing_balance_sen": {
+          "name": "closing_balance_sen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "signed_at": {
+          "name": "signed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "signed_by": {
+          "name": "signed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "review_months_owner_id_company_id_companies_owner_id_company_id_fk": {
+          "name": "review_months_owner_id_company_id_companies_owner_id_company_id_fk",
+          "tableFrom": "review_months",
+          "tableTo": "companies",
+          "columnsFrom": [
+            "owner_id",
+            "company_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_months_owner_id_company_id_period_statement_generation_statement_file_version_id_review_statement_generations_owner_id_company_id_period_generation_file_version_id_fk": {
+          "name": "review_months_owner_id_company_id_period_statement_generation_statement_file_version_id_review_statement_generations_owner_id_company_id_period_generation_file_version_id_fk",
+          "tableFrom": "review_months",
+          "tableTo": "review_statement_generations",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "statement_generation",
+            "statement_file_version_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "file_version_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_months_owner_id_company_id_period_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "name": "review_months_owner_id_company_id_period_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_months_valid_period": {
+          "name": "review_months_valid_period",
+          "value": "\n    \"review_months\".\"period\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'\n    AND length(CAST(\"review_months\".\"period\" AS BLOB)) = 7\n    AND substr(\"review_months\".\"period\", 1, 4) <> '0000'\n    AND substr(\"review_months\".\"period\", 6, 2) BETWEEN '01' AND '12'\n  "
+        },
+        "review_months_valid_revision": {
+          "name": "review_months_valid_revision",
+          "value": "typeof(\"review_months\".\"revision\") = 'integer' AND \"review_months\".\"revision\" >= 0"
+        },
+        "review_months_complete_statement": {
+          "name": "review_months_complete_statement",
+          "value": "\n    (\"review_months\".\"statement_generation\" IS NULL AND \"review_months\".\"statement_file_version_id\" IS NULL\n      AND \"review_months\".\"statement_source\" IS NULL AND \"review_months\".\"opening_balance_sen\" IS NULL AND \"review_months\".\"closing_balance_sen\" IS NULL)\n    OR (\"review_months\".\"statement_generation\" IS NOT NULL AND \"review_months\".\"statement_file_version_id\" IS NOT NULL\n      AND \"review_months\".\"statement_source\" IS NOT NULL AND \"review_months\".\"statement_source\" IN ('csv', 'pdf')\n      AND typeof(\"review_months\".\"opening_balance_sen\") = 'integer' AND typeof(\"review_months\".\"closing_balance_sen\") = 'integer')\n  "
+        },
+        "review_months_complete_signature": {
+          "name": "review_months_complete_signature",
+          "value": "\n    (\"review_months\".\"signed_at\" IS NULL AND \"review_months\".\"signed_by\" IS NULL)\n    OR (\"review_months\".\"signed_at\" IS NOT NULL AND \"review_months\".\"signed_by\" IS NOT NULL AND \"review_months\".\"statement_generation\" IS NOT NULL)\n  "
+        }
+      }
+    },
+    "review_proof_readings": {
+      "name": "review_proof_readings",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_version_id": {
+          "name": "file_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_kind": {
+          "name": "file_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'proof'"
+        },
+        "reading_revision": {
+          "name": "reading_revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "date": {
+          "name": "date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "total_sen": {
+          "name": "total_sen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "party": {
+          "name": "party",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "document_number": {
+          "name": "document_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "approval_signature": {
+          "name": "approval_signature",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "confidence": {
+          "name": "confidence",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "raw_fields": {
+          "name": "raw_fields",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "readability": {
+          "name": "readability",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "usable_for_matching": {
+          "name": "usable_for_matching",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "model_version": {
+          "name": "model_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prompt_version": {
+          "name": "prompt_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "schema_version": {
+          "name": "schema_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "review_proof_readings_owner_id_company_id_period_file_kind_file_version_id_review_file_versions_owner_id_company_id_period_kind_file_version_id_fk": {
+          "name": "review_proof_readings_owner_id_company_id_period_file_kind_file_version_id_review_file_versions_owner_id_company_id_period_kind_file_version_id_fk",
+          "tableFrom": "review_proof_readings",
+          "tableTo": "review_file_versions",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "file_kind",
+            "file_version_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "kind",
+            "file_version_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_proof_readings_owner_id_company_id_period_file_version_id_reading_revision_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "file_version_id",
+            "reading_revision"
+          ],
+          "name": "review_proof_readings_owner_id_company_id_period_file_version_id_reading_revision_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_readings_proof_kind": {
+          "name": "review_readings_proof_kind",
+          "value": "\"review_proof_readings\".\"file_kind\" = 'proof'"
+        },
+        "review_readings_valid_revision": {
+          "name": "review_readings_valid_revision",
+          "value": "typeof(\"review_proof_readings\".\"reading_revision\") = 'integer' AND \"review_proof_readings\".\"reading_revision\" >= 0"
+        },
+        "review_readings_valid_type": {
+          "name": "review_readings_valid_type",
+          "value": "\"review_proof_readings\".\"type\" IN ('sales_invoice', 'delivery_order', 'supplier_invoice', 'receipt', 'bill', 'payment_voucher', 'quotation', 'other')"
+        },
+        "review_readings_valid_total": {
+          "name": "review_readings_valid_total",
+          "value": "\"review_proof_readings\".\"total_sen\" IS NULL OR typeof(\"review_proof_readings\".\"total_sen\") = 'integer'"
+        },
+        "review_readings_valid_signature": {
+          "name": "review_readings_valid_signature",
+          "value": "\"review_proof_readings\".\"approval_signature\" IN (0, 1)"
+        },
+        "review_readings_valid_readability": {
+          "name": "review_readings_valid_readability",
+          "value": "\"review_proof_readings\".\"readability\" IN ('readable', 'unreadable')"
+        },
+        "review_readings_valid_usability": {
+          "name": "review_readings_valid_usability",
+          "value": "\n    \"review_proof_readings\".\"usable_for_matching\" IN (0, 1) AND (\"review_proof_readings\".\"usable_for_matching\" = 0 OR \"review_proof_readings\".\"readability\" = 'readable')\n  "
+        }
+      }
+    },
+    "review_sign_offs": {
+      "name": "review_sign_offs",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "checked_revision": {
+          "name": "checked_revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "signed_at": {
+          "name": "signed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "signed_by": {
+          "name": "signed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "review_sign_offs_owner_id_company_id_period_generation_review_statement_generations_owner_id_company_id_period_generation_fk": {
+          "name": "review_sign_offs_owner_id_company_id_period_generation_review_statement_generations_owner_id_company_id_period_generation_fk",
+          "tableFrom": "review_sign_offs",
+          "tableTo": "review_statement_generations",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_sign_offs_owner_id_company_id_period_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "name": "review_sign_offs_owner_id_company_id_period_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_sign_offs_valid_revision": {
+          "name": "review_sign_offs_valid_revision",
+          "value": "typeof(\"review_sign_offs\".\"checked_revision\") = 'integer' AND \"review_sign_offs\".\"checked_revision\" >= 0"
+        }
+      }
+    },
+    "review_statement_generations": {
+      "name": "review_statement_generations",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_version_id": {
+          "name": "file_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_kind": {
+          "name": "file_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'statement'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "review_generations_statement": {
+          "name": "review_generations_statement",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "file_version_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "review_statement_generations_owner_id_company_id_period_review_months_owner_id_company_id_period_fk": {
+          "name": "review_statement_generations_owner_id_company_id_period_review_months_owner_id_company_id_period_fk",
+          "tableFrom": "review_statement_generations",
+          "tableTo": "review_months",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_statement_generations_owner_id_company_id_period_file_kind_file_version_id_review_file_versions_owner_id_company_id_period_kind_file_version_id_fk": {
+          "name": "review_statement_generations_owner_id_company_id_period_file_kind_file_version_id_review_file_versions_owner_id_company_id_period_kind_file_version_id_fk",
+          "tableFrom": "review_statement_generations",
+          "tableTo": "review_file_versions",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "file_kind",
+            "file_version_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "kind",
+            "file_version_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_statement_generations_owner_id_company_id_period_generation_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "name": "review_statement_generations_owner_id_company_id_period_generation_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_generations_statement_kind": {
+          "name": "review_generations_statement_kind",
+          "value": "\"review_statement_generations\".\"file_kind\" = 'statement'"
+        }
+      }
+    },
+    "review_upload_operations": {
+      "name": "review_upload_operations",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "operation_id": {
+          "name": "operation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload_fingerprint": {
+          "name": "payload_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target_slot_id": {
+          "name": "target_slot_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "expected_predecessor_id": {
+          "name": "expected_predecessor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "expected_generation": {
+          "name": "expected_generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "batch_id": {
+          "name": "batch_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "item_id": {
+          "name": "item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "staged_object_id": {
+          "name": "staged_object_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "review_operations_idempotency": {
+          "name": "review_operations_idempotency",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "idempotency_key"
+          ],
+          "isUnique": true
+        },
+        "review_operations_batch_item": {
+          "name": "review_operations_batch_item",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "batch_id",
+            "item_id"
+          ],
+          "isUnique": true
+        },
+        "review_operations_reservations": {
+          "name": "review_operations_reservations",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "kind",
+            "state",
+            "expires_at",
+            "target_slot_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "review_upload_operations_owner_id_company_id_period_review_months_owner_id_company_id_period_fk": {
+          "name": "review_upload_operations_owner_id_company_id_period_review_months_owner_id_company_id_period_fk",
+          "tableFrom": "review_upload_operations",
+          "tableTo": "review_months",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_upload_operations_owner_id_company_id_period_expected_predecessor_id_review_file_versions_owner_id_company_id_period_file_version_id_fk": {
+          "name": "review_upload_operations_owner_id_company_id_period_expected_predecessor_id_review_file_versions_owner_id_company_id_period_file_version_id_fk",
+          "tableFrom": "review_upload_operations",
+          "tableTo": "review_file_versions",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "expected_predecessor_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "file_version_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_upload_operations_owner_id_company_id_period_expected_generation_review_statement_generations_owner_id_company_id_period_generation_fk": {
+          "name": "review_upload_operations_owner_id_company_id_period_expected_generation_review_statement_generations_owner_id_company_id_period_generation_fk",
+          "tableFrom": "review_upload_operations",
+          "tableTo": "review_statement_generations",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "expected_generation"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_upload_operations_owner_id_company_id_period_operation_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "operation_id"
+          ],
+          "name": "review_upload_operations_owner_id_company_id_period_operation_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_operations_valid_kind": {
+          "name": "review_operations_valid_kind",
+          "value": "\"review_upload_operations\".\"kind\" IN ('statement', 'proof', 'sample', 'batch', 'confirm', 'cancel', 'retry', 'link', 'decision', 'draft', 'sign_off', 'advance')"
+        },
+        "review_operations_valid_state": {
+          "name": "review_operations_valid_state",
+          "value": "\"review_upload_operations\".\"state\" IN ('reserved', 'staged', 'validating', 'awaiting_confirmation', 'applied', 'cancelled', 'failed')"
+        }
+      }
+    },
+    "review_warnings": {
+      "name": "review_warnings",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "line_id": {
+          "name": "line_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "input_basis": {
+          "name": "input_basis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "review_warnings_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk": {
+          "name": "review_warnings_owner_id_company_id_period_generation_line_id_review_bank_lines_owner_id_company_id_period_generation_line_id_fk",
+          "tableFrom": "review_warnings",
+          "tableTo": "review_bank_lines",
+          "columnsFrom": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_warnings_owner_id_company_id_period_generation_line_id_code_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period",
+            "generation",
+            "line_id",
+            "code"
+          ],
+          "name": "review_warnings_owner_id_company_id_period_generation_line_id_code_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "review_warnings_valid_code": {
+          "name": "review_warnings_valid_code",
+          "value": "\"review_warnings\".\"code\" IN ('possible_duplicate', 'amount_mismatch', 'unsigned_voucher', 'unusually_large')"
+        }
+      }
+    },
+    "workspace_selections": {
+      "name": "workspace_selections",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "workspace_selections_owner_id_company_id_companies_owner_id_company_id_fk": {
+          "name": "workspace_selections_owner_id_company_id_companies_owner_id_company_id_fk",
+          "tableFrom": "workspace_selections",
+          "tableTo": "companies",
+          "columnsFrom": [
+            "owner_id",
+            "company_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "workspace_selections_valid_period": {
+          "name": "workspace_selections_valid_period",
+          "value": "\n    \"workspace_selections\".\"period\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'\n    AND length(CAST(\"workspace_selections\".\"period\" AS BLOB)) = 7\n    AND substr(\"workspace_selections\".\"period\", 6, 2) BETWEEN '01' AND '12'\n  "
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

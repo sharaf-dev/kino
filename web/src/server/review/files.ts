@@ -391,7 +391,14 @@ export async function uploadReviewOriginal(
   } catch {
     return fail(retry);
   }
-  return finalizeReviewUpload(db, scope, row, { objectId: row.stagedObjectId, digest, contentType, filename, sizeBytes: bytes.byteLength });
+  const result = await finalizeReviewUpload(db, scope, row, {
+    objectId: row.stagedObjectId, digest, contentType, filename, sizeBytes: bytes.byteLength,
+  });
+  if (!result.ok && !await readTracking(db, scope, row.operationId)) {
+    // A month reset can retire an expired reservation while its delayed transfer is finishing.
+    await bucket.delete(objectKey(row.stagedObjectId));
+  }
+  return result;
 }
 
 export async function readReviewUploadOperation(
