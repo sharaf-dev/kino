@@ -1,0 +1,13 @@
+description: Kino month-end review fixture evaluation
+prompts:
+  - Evaluate the configured production ports using the {{dataset}} dataset.
+providers:
+  - file://provider.mjs
+tests:
+  - description: Raw upload answer key
+    vars:
+      dataset: raw
+    assert:
+      - type: javascript
+        metric: review_accuracy
+        value: file://assertions.mjs
