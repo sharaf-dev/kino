@@ -1,0 +1,234 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "a5e4bc09-4692-4bc6-83fd-999e980c2b1c",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "tables": {
+    "companies": {
+      "name": "companies",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "contact_name": {
+          "name": "contact_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "companies_owner_id_company_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id"
+          ],
+          "name": "companies_owner_id_company_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "companies_positive_version": {
+          "name": "companies_positive_version",
+          "value": "typeof(\"companies\".\"version\") = 'integer' AND \"companies\".\"version\" > 0"
+        }
+      }
+    },
+    "company_month_summaries": {
+      "name": "company_month_summaries",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "transaction_count": {
+          "name": "transaction_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "supporting_document_count": {
+          "name": "supporting_document_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "company_month_summaries_owner_id_company_id_companies_owner_id_company_id_fk": {
+          "name": "company_month_summaries_owner_id_company_id_companies_owner_id_company_id_fk",
+          "tableFrom": "company_month_summaries",
+          "tableTo": "companies",
+          "columnsFrom": [
+            "owner_id",
+            "company_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "company_month_summaries_owner_id_company_id_period_pk": {
+          "columns": [
+            "owner_id",
+            "company_id",
+            "period"
+          ],
+          "name": "company_month_summaries_owner_id_company_id_period_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "company_month_summaries_valid_period": {
+          "name": "company_month_summaries_valid_period",
+          "value": "\n    \"company_month_summaries\".\"period\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'\n    AND length(CAST(\"company_month_summaries\".\"period\" AS BLOB)) = 7\n    AND substr(\"company_month_summaries\".\"period\", 6, 2) BETWEEN '01' AND '12'\n  "
+        },
+        "company_month_summaries_valid_transaction_count": {
+          "name": "company_month_summaries_valid_transaction_count",
+          "value": "\n    typeof(\"company_month_summaries\".\"transaction_count\") = 'integer' AND \"company_month_summaries\".\"transaction_count\" >= 0\n  "
+        },
+        "company_month_summaries_valid_supporting_document_count": {
+          "name": "company_month_summaries_valid_supporting_document_count",
+          "value": "\n    typeof(\"company_month_summaries\".\"supporting_document_count\") = 'integer' AND \"company_month_summaries\".\"supporting_document_count\" >= 0\n  "
+        }
+      }
+    },
+    "workspace_selections": {
+      "name": "workspace_selections",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "workspace_selections_owner_id_company_id_companies_owner_id_company_id_fk": {
+          "name": "workspace_selections_owner_id_company_id_companies_owner_id_company_id_fk",
+          "tableFrom": "workspace_selections",
+          "tableTo": "companies",
+          "columnsFrom": [
+            "owner_id",
+            "company_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "company_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "workspace_selections_valid_period": {
+          "name": "workspace_selections_valid_period",
+          "value": "\n    \"workspace_selections\".\"period\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'\n    AND length(CAST(\"workspace_selections\".\"period\" AS BLOB)) = 7\n    AND substr(\"workspace_selections\".\"period\", 6, 2) BETWEEN '01' AND '12'\n  "
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}
