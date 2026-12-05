@@ -1,0 +1,179 @@
+.drawer {
+  background: #fff;
+  color: #182922;
+  gap: 0;
+  max-width: min(100%, 32rem);
+  min-width: 0;
+  width: min(100%, 32rem);
+}
+
+.header,
+.footer {
+  flex: none;
+  padding: 1.05rem 1.25rem;
+}
+
+.header {
+  border-bottom: 1px solid #dce7e0;
+  padding-inline-end: 3rem;
+}
+
+.header h2 {
+  font-size: 1.3rem;
+  font-weight: 720;
+  margin-bottom: 0.3rem;
+}
+
+.delivery {
+  background: #f1ecf9;
+  border-radius: 0.4rem;
+  color: #563c70;
+  display: inline-block;
+  font-size: 0.9rem;
+  font-weight: 650;
+  margin-top: 0.6rem;
+  padding: 0.2rem 0.55rem;
+}
+
+.groups {
+  display: grid;
+  flex: 1;
+  gap: 1rem;
+  align-content: start;
+  overflow: auto;
+  padding: 1.1rem 1.25rem;
+}
+
+.group {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.group h3 {
+  color: #28513f;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.item {
+  border: 1px solid #dce7e0;
+  border-radius: 0.65rem;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem;
+}
+
+.itemHeader {
+  align-items: start;
+  display: flex;
+  gap: 0.6rem;
+  justify-content: space-between;
+}
+
+.itemHeader label {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.item textarea {
+  border: 1px solid #a9bdb2;
+  border-radius: 0.45rem;
+  color: #182922;
+  line-height: 1.4;
+  padding: 0.55rem 0.65rem;
+  resize: vertical;
+  width: 100%;
+}
+
+.item textarea[readonly] {
+  background: #f3f7f4;
+}
+
+.item textarea[aria-invalid=true] {
+  border-color: #9c2828;
+}
+
+.resolved,
+.notice {
+  color: #466458;
+  font-size: 0.95rem;
+}
+
+.remove,
+.button {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #c3d4ca;
+  border-radius: 0.45rem;
+  color: #17513c;
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font-size: 0.9rem;
+  font-weight: 650;
+  gap: 0.4rem;
+  justify-content: center;
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.7rem;
+}
+
+.remove {
+  min-height: 2rem;
+  min-width: 2rem;
+  padding: 0.25rem;
+}
+
+.button:hover:not(:disabled), .remove:hover:not(:disabled) {
+  background: #eaf4ed;
+}
+
+.button:disabled, .remove:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.button:focus-visible, .remove:focus-visible, .item textarea:focus-visible {
+  outline: 2px solid #217355;
+  outline-offset: 2px;
+}
+
+.primary {
+  background: #176348;
+  border-color: #176348;
+  color: #fff;
+}
+
+.primary:hover:not(:disabled) {
+  background: #12543d;
+}
+
+.footer {
+  border-top: 1px solid #dce7e0;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status, .error {
+  margin-bottom: 0.5rem;
+}
+
+.error {
+  color: #9c2828;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer {
+    animation: none !important;
+    transition: none !important;
+  }
+}

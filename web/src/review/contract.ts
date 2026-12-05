@@ -410,6 +410,7 @@ export type RequestDrawerProps = {
   commands: Pick<ReviewClient, "suggestDraft" | "saveDraft" | "previewDraftEmail">;
   onRevisionChange: (receipt: RevisionReceipt) => void;
   onClose: () => void;
+  readOnly?: boolean;
 };
 export type DecisionEditorProps = {
   scope: ReviewScope;
