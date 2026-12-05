@@ -25,7 +25,7 @@ export function ReviewTools({ snapshot, client, onRevisionChange, settled }: Rev
   const reconciled = statement && statement.openingBalanceSen + snapshot.rows.reduce((net, row) =>
     net + row.moneyInSen - row.moneyOutSen, 0) === statement.closingBalanceSen;
   const [detail, setDetail] = useState<ReviewLineDetail | null>(null);
-  const [draft, setDraft] = useState<ReviewDraft | null>(null);
+  const [draft, setDraft] = useState<{ value: ReviewDraft; assistantLineIds?: string[] } | null>(null);
   const [openingDraft, setOpeningDraft] = useState(false);
   const [error, setError] = useState("");
   const [loadingSample, setLoadingSample] = useState(false);
@@ -102,7 +102,9 @@ export function ReviewTools({ snapshot, client, onRevisionChange, settled }: Rev
         setError("The review changed. Open the client request again.");
         return;
       }
-      setDraft(proposal ? seedAssistantDraft(result.data, snapshot.rows, proposal) : result.data);
+      const value = proposal ? seedAssistantDraft(result.data, snapshot.rows, proposal) : result.data;
+      const saved = new Set(result.data.items.map(({ lineId }) => lineId));
+      setDraft({ value, assistantLineIds: value.items.filter(({ lineId }) => !saved.has(lineId)).map(({ lineId }) => lineId) });
     } catch {
       if (!controller.signal.aborted) setError("Kino could not open the client request. Try again.");
     } finally {
@@ -124,7 +126,8 @@ export function ReviewTools({ snapshot, client, onRevisionChange, settled }: Rev
       <DecisionEditor scope={snapshot} detail={detail} commands={client} canEdit={snapshot.allowedActions.editLines}
         onChange={receipt => { setDetail(receipt.line); onRevisionChange(receipt); }} />
     </LineReview>}
-    {draft && <RequestDrawer scope={snapshot} draft={draft} openRows={snapshot.rows.filter((row) => row.reviewCategory !== null)}
+    {draft && <RequestDrawer scope={snapshot} draft={draft.value} assistantLineIds={draft.assistantLineIds}
+      openRows={snapshot.rows.filter((row) => row.reviewCategory !== null)}
       commands={client} readOnly={!snapshot.allowedActions.editDraft} onRevisionChange={onRevisionChange}
       onClose={() => setDraft(null)} />}
     <ReviewAssistant snapshot={snapshot} settled={settled} draftBusy={openingDraft || !!draft}

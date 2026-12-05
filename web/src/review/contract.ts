@@ -250,10 +250,11 @@ export type ReviewDraft = RevisionReceipt & {
   version: number;
   status: "not_sent";
   items: DraftItem[];
+  activity?: string;
 };
 export type DraftSuggestRequest = { lineIds: string[] };
 export type DraftSuggestReceipt = { items: DraftItem[] };
-export type DraftSaveRequest = RevisionRequest & { items: DraftItemInput[] };
+export type DraftSaveRequest = RevisionRequest & { items: DraftItemInput[]; assistantLineIds?: string[] };
 export type DraftEmailRequest = { items: DraftItemInput[] };
 export type DraftEmailPreview = { to: string; subject: string; body: string; outstandingCount: number };
 
@@ -406,6 +407,7 @@ export type LineReviewProps = {
 export type RequestDrawerProps = {
   scope: ReviewScope;
   draft: ReviewDraft;
+  assistantLineIds?: string[];
   openRows: readonly ReviewRow[];
   commands: Pick<ReviewClient, "suggestDraft" | "saveDraft" | "previewDraftEmail">;
   onRevisionChange: (receipt: RevisionReceipt) => void;
