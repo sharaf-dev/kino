@@ -31,42 +31,86 @@ function localGuidance({mode,workspace,turns}) {
 }
 
 function guidanceFor(topic, workspace, question, contextUsed='question') {
-  const capabilities = 'I can summarize this company’s month, explain flagged payments, show the supporting documents, and draft questions for your client.';
-  const start = 'Choose Upload files, then Bank statement, on the Month-end review page.';
+  const capabilities = 'I can help you review flagged payments, find supporting documents, and draft questions for your client.';
+  const start = 'On Month-end review, choose Upload files, then Bank statement, and select your CIMB CSV.';
   const hasStatement = workspace.rows.length > 0;
-  const trySample = workspace.period === '2026-11' && !hasStatement && !workspace.docs.length ? ' You can also choose Try sample month.' : '';
-  const period = new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(workspace.period+'-01T00:00:00Z'));
-  const company = 'You’re viewing [company] for '+period+'. Use Switch company or the month selector to review another workspace.';
+  const hasOpenRows = workspace.rows.some(row => row.open);
+  const canDraft = hasOpenRows && !workspace.approved && !workspace.signed;
+  const nextStep = hasStatement
+    ? (hasOpenRows ? 'Try asking which payments need proof.' : 'Try asking for this month’s bank totals.')
+    : (workspace.docs.length ? 'Your supporting files are already here. ' : '') + start;
+  const supportedTask = canDraft ? 'help you draft a client question about a flagged payment'
+    : hasStatement ? 'summarize this month’s bank activity' : 'show you how to import this month’s bank statement';
+  const period = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(workspace.period + '-01T00:00:00Z'));
+  const company = 'You’re viewing [company] for ' + period + '.';
+  const companyStep = 'Use the Company selector to switch companies.';
+  const monthStep = 'Change Month or Year at the top of the review.';
   let answer;
   switch (topic) {
     case 'capabilities':
-      answer = capabilities+' '+(hasStatement?'Try asking which payments need evidence.':start+trySample);
+      answer = (/^(?:hi|hey|hello)\b/i.test(question) ? 'Hi! ' : '') + capabilities + ' ' + nextStep;
       break;
-    case 'imports':
-      answer = start+' Select a CIMB CSV statement. To add invoices, receipts, or vouchers, choose Upload files, then Supporting files / proof. Kino reviews the month once the bank rows are available.'+trySample;
+    case 'imports': {
+      const proofUpload = 'On Month-end review, choose Upload files, then Supporting files / proof.';
+      const proofOnly = /\b(?:proofs?|documents?|supporting|invoices?|receipts?|vouchers?)\b/i.test(question) &&
+        !/\bstatements?\b/i.test(question);
+      if (workspace.signed) {
+        answer = 'This month is signed off. You can open Documents to see the existing supporting files.';
+      } else if (/\bsample\b/i.test(question)) {
+        if (workspace.approved) {
+          answer = 'Sample imports are disabled once you approve the client request.';
+        } else {
+          answer = workspace.sampleAvailable
+            ? (hasStatement ? 'Choose Reload sample month on Month-end review to replace the current records with the sample.'
+              : 'Choose Try sample month on Month-end review to load the November sample.')
+            : 'The sample is available in the Seng Hin Trading workspace for November 2026.';
+        }
+      } else if (workspace.approved && !proofOnly) {
+        answer = 'Bank statement import is disabled once you approve the client request. You can still add proof. ' + proofUpload;
+      } else if (!hasStatement && workspace.docs.length && /\b(?:already|added|uploaded)\b/i.test(question)) {
+        answer = nextStep;
+      } else if (proofOnly) {
+        answer = proofUpload + ' ' +
+          (hasStatement ? 'Open the payment to review its linked proof.' : 'You can upload proof first. Matching starts once you add the bank statement.');
+      } else {
+        answer = start;
+      }
       break;
+    }
     case 'review_help':
-      answer = 'Kino matches bank rows to supporting documents and flags items that need your judgment, such as a possible duplicate or a difference in amounts. Open a transaction to inspect the bank line and its proof. You decide how to resolve it.';
+      answer = 'The review matches bank rows to supporting documents and flags issues like possible duplicates or amount differences. Open a transaction to check the bank line and any linked proof.';
       break;
     case 'client_requests':
-      answer = 'Ask what to request for a flagged payment. Review or edit the proposed questions, then choose Use draft to open them in the client request editor. You control approval and sharing.';
+      if (workspace.approved || workspace.signed) {
+        answer = 'This request is locked. On Month-end review, choose View client request to see the saved request.';
+      } else if (!hasStatement) {
+        answer = 'I can help draft client questions once there are bank transactions to review. ' + start;
+      } else {
+        answer = 'I can suggest what to ask about a flagged payment. Edit the proposed questions, then choose Use draft to open them in the client request editor.';
+      }
       break;
     case 'privacy':
-      answer = 'Originals are stored in the authorized company workspace. Kino masks names and account numbers before asking the model a question. Open What the AI sees for a reply to inspect the masked context used.';
+      answer = 'Your original files stay in the company workspace. I use a masked version of your question and the relevant evidence. Open What the AI sees on a reply to see the context used.';
       break;
     case 'company':
       answer = company;
+      if (question.includes('[other month]')) answer += ' ' + monthStep;
+      else if (question.includes('[other company]')) answer += ' ' + companyStep;
+      else if (/\b(?:switch|change|select)\b/i.test(question)) answer += ' ' + companyStep + ' ' + monthStep;
       break;
     case 'meetings':
-      answer = 'Meeting planning is outside my scope. '+capabilities;
+      answer = 'I can’t plan meetings, but I can ' + supportedTask + '.';
       break;
     case 'outside_scope':
-      answer = 'That request is outside my month-end review work. '+capabilities;
+      answer = 'I focus on month-end review. I can ' + supportedTask + '.';
       break;
     case 'evidence':
-      if (question.includes('[other company]') || question.includes('[other month]')) answer = company;
-      else if (!hasStatement && !workspace.docs.length) answer = 'This workspace has no bank statement or supporting documents for '+period+' yet. '+start+trySample;
-      else return null;
+      if (question.includes('[other month]')) answer = company + ' ' + monthStep;
+      else if (question.includes('[other company]')) answer = company + ' ' + companyStep;
+      else if (!hasStatement && !workspace.docs.length) {
+        answer = 'I don’t have a bank statement or supporting files for ' + period + ' yet. ' + start;
+      } else return null;
       break;
     default:
       throw Error('Unknown chat topic.');

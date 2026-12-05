@@ -14,9 +14,14 @@ const ask = (question, env = {}) => answerQuestion(snapshot, { ...command, quest
 
 test("common help, meetings and other companies are answered locally without a key", async () => {
   const help = await ask("What can you do?");
-  assert.match(help.answer, /summarize this company/);
+  assert.match(help.answer, /flagged payments/i);
+  assert.match(help.answer, /questions for your client/i);
   assert.deepEqual(help.privacy, { local: true });
-  assert.match((await ask("Draft a meeting agenda")).answer, /outside my scope/);
+  const meeting = await ask("Can you set up a meeting agenda?");
+  assert.match(meeting.answer, /can.t plan meetings/i);
+  assert.match(meeting.answer, /client question.*flagged payment/i);
+  assert.deepEqual(meeting.privacy, { local: true });
+  assert.deepEqual(meeting.draftItems, []);
   assert.match((await ask("Show transactions for Bayu Retail Sdn Bhd")).answer, /selected|viewing/i);
   await assert.rejects(ask("What happened with the RM 1,180 payment?"), { status: 503 });
   await assert.rejects(answerQuestion(snapshot, { ...command, companyId: "demo-b", question: "Help" }, {}), { status: 409 });
@@ -64,6 +69,10 @@ test("a grounded follow-up sends only masked context and returns the precise too
       assert.ok(payload.tools.every(tool => tool.function.strict === true));
       assert.equal(payload.temperature, 0.1);
       assert.equal(payload.tool_choice, sent.length === 1 ? "required" : "auto");
+      const system = payload.messages[0].content;
+      assert.match(system, /internal record IDs only in transactionIds, documentIds and draftItems\[\]\.id/i);
+      assert.match(system, /no linked proof.*one simple sentence/i);
+      assert.match(system, /partial match.*Amount mismatch.*bank amount, linked total and difference/i);
     }
     assert.equal(payload.model, "thinkingmachines/inkling-2-small");
     assert.ok(payload.max_tokens > 0 && payload.max_tokens <= 8192);
@@ -147,7 +156,7 @@ test("review periods and natural evidence dates survive masking without leaking 
   for (const period of ["October", "2026-10", "October 2026"]) {
     const reply = await ask("Show the transactions for " + period);
     assert.deepEqual(reply.privacy, { local: true });
-    assert.match(reply.answer, /month selector/);
+    assert.match(reply.answer, /month.*year/i);
   }
 });
 
@@ -709,4 +718,58 @@ test("the provider gives Inkling three minutes and preserves both explicit Nemot
   assert.deepEqual(deadlines, [180_000, 180_000, 90_000, 90_000]);
   assert.deepEqual((await ask("What can you do?", { NVIDIA_MODEL: "unknown-model" })).privacy, { local: true });
   assert.equal(mock.mock.callCount(), 4);
+});
+
+test("local greetings and help offer a next step for the records already in the workspace", async () => {
+  const empty = { ...snapshot, rows: [] };
+  const greeting = await answerQuestion(empty, { ...command, question: "Hello, Kino!" }, {});
+  assert.match(greeting.answer, /^Hi!/);
+  assert.match(greeting.answer, /Upload files, then Bank statement/);
+  assert.doesNotMatch(greeting.answer, /Try sample month/);
+  assert.deepEqual(greeting.privacy, { local: true });
+
+  const docs = [{ id: "d1", type: "Receipt", date: "2026-11-01", party: "Synthetic Supplier", amount: 1180 }];
+  const proofFirst = await answerQuestion({ ...empty, docs }, { ...command, question: "What can you help me with?" }, {});
+  assert.match(proofFirst.answer, /supporting files.*already/i);
+  assert.match(proofFirst.answer, /Upload files, then Bank statement/);
+  assert.doesNotMatch(proofFirst.answer, /^Hi!/);
+  assert.deepEqual(proofFirst.privacy, { local: true });
+
+  const meeting = await answerQuestion(empty, { ...command, question: "Draft a meeting agenda" }, {});
+  assert.match(meeting.answer, /can.t plan meetings/i);
+  assert.match(meeting.answer, /show you how to import.*bank statement/i);
+  assert.deepEqual(meeting.transactionIds, []);
+  assert.deepEqual(meeting.documentIds, []);
+});
+
+test("upload guidance recognizes proof already saved and points to the bank statement", async (t) => {
+  const docs = [{ id: "d1", type: "Receipt", date: "2026-11-01", party: "Synthetic Supplier", amount: 1180 }];
+  t.mock.method(globalThis, "fetch", async () => complete({ topic: "imports" }));
+  const reply = await answerQuestion({ ...snapshot, rows: [], docs }, {
+    ...command, question: "I already uploaded a receipt. What should I do next?",
+  }, { NVIDIA_API_KEY: "synthetic-test-key" });
+  assert.match(reply.answer, /supporting files.*already/i);
+  assert.match(reply.answer, /Upload files, then Bank statement/);
+  assert.doesNotMatch(reply.answer, /Supporting files \/ proof/);
+});
+
+test("approved month guidance distinguishes locked imports from supporting proof and the saved request", async (t) => {
+  const approved = { ...snapshot, approved: true, company: { ...company, id: "primary" } };
+  let topic = "imports";
+  t.mock.method(globalThis, "fetch", async () => complete({ topic }));
+  const askInMonth = (question, month = approved) => answerQuestion(month, {
+    ...command, companyId: "primary", question,
+  }, { NVIDIA_API_KEY: "synthetic-test-key" });
+
+  const statement = await askInMonth("How do I import the bank statement?");
+  assert.match(statement.answer, /statement.*(locked|disabled)/i);
+  assert.doesNotMatch(statement.answer, /Upload files, then Bank statement/);
+  const sample = await askInMonth("Can I load the sample again?");
+  assert.match(sample.answer, /sample.*(locked|disabled)/i);
+  assert.doesNotMatch(sample.answer, /Try sample month|Reload sample month/i);
+  assert.match((await askInMonth("How do I add a receipt?")).answer, /Upload files, then Supporting files \/ proof/);
+  assert.doesNotMatch((await askInMonth("How do I add a receipt?", { ...approved, signed: true })).answer, /Upload files/);
+
+  topic = "client_requests";
+  assert.match((await askInMonth("How do I review the client request?")).answer, /View client request/);
 });

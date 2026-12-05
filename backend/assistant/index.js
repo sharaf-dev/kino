@@ -1,6 +1,7 @@
 import { buildMaskedContext } from "./context.js";
 import { localGuidance, guidanceFor } from "./guidance.js";
 import { AssistantProviderError, nvidiaModel, runAssistant } from "./provider.js";
+import { sampleCompany, samplePeriod } from "../workspace/store.js";
 
 const turnLimit = 8;
 const maximumQuestionLength = 2_000;
@@ -19,7 +20,13 @@ export async function answerQuestion(snapshot, command, env, signal) {
   const otherCompanies = snapshot.companies
     .filter(company => company.id !== snapshot.company.id)
     .map(company => company.name);
-  const { workspace, mask, display } = buildMaskedContext(snapshot, snapshot.rows, snapshot.company, snapshot.period, otherCompanies);
+  const { workspace: evidence, mask, display } = buildMaskedContext(snapshot, snapshot.rows, snapshot.company, snapshot.period, otherCompanies);
+  const workspace = {
+    ...evidence,
+    approved: snapshot.approved === true,
+    signed: snapshot.signed === true,
+    sampleAvailable: snapshot.company.id === sampleCompany && snapshot.period === samplePeriod && !snapshot.approved && !snapshot.signed,
+  };
   const allowedIds = new Set([...workspace.rows, ...workspace.docs].map(item => item.id));
   const turns = mode === "chat" ? snapshot.messages
     .filter(message => ["assistant", "user"].includes(message.role))
