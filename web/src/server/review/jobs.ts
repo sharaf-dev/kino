@@ -38,7 +38,13 @@ export const currentReviewJobInput = `
       SELECT 1 FROM review_file_versions AS f
       WHERE f.owner_id = j.owner_id AND f.company_id = j.company_id AND f.period = j.period
         AND f.file_version_id = j.file_version_id
-        AND ((j.kind = 'parse' AND f.kind = 'statement' AND f.storage = 'staged')
+        AND ((j.kind = 'parse' AND f.kind = 'statement' AND f.storage = 'staged' AND EXISTS (
+          SELECT 1 FROM review_upload_operations AS o
+          WHERE o.owner_id = j.owner_id AND o.company_id = j.company_id AND o.period = j.period
+            AND o.kind = 'statement' AND o.state = 'validating' AND o.staged_object_id = j.file_version_id
+            AND (o.expires_at IS NULL OR o.expires_at > ${nowSql}
+              OR (j.status = 'running' AND j.lease_expires_at > ${nowSql}))
+        ))
           OR (j.kind = 'extract' AND f.kind = 'proof' AND f.current = 1 AND f.storage = 'available'))
     )
   )

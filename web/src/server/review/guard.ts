@@ -1,7 +1,7 @@
 import { isSameOrigin } from "../../../app/api/auth/response";
 import { getD1Binding } from "../../../db";
 import type { reviewUploadOperations } from "../../../db/schema";
-import type { ReviewError, ReviewResult, ReviewScope, StoredReviewScope } from "../../review/contract";
+import type { ReviewError, ReviewErrorResponse, ReviewResult, ReviewScope, StoredReviewScope } from "../../review/contract";
 import { withAccountantApi } from "../access/accountant";
 import type { KinoSession } from "../session";
 
@@ -53,8 +53,8 @@ export function reviewJson(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 
-export function reviewError(error: ReviewError) {
-  return reviewJson({ error }, errorStatus[error.code]);
+export function reviewError(error: ReviewErrorResponse["error"]) {
+  return reviewJson({ error }, error.code === "SIGN_IN_REQUIRED" ? 401 : errorStatus[error.code]);
 }
 
 export function reviewFailure(
