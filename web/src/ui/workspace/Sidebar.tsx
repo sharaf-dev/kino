@@ -6,6 +6,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { SidebarProps, WorkspacePath } from "../../workspace/contract";
 import styles from "./Sidebar.module.css";
 
+const companyLabelId = "kino-active-company-label";
+
 const navigation = [
   { path: "/month-end-review", label: "Month-end review", Icon: CalendarDays },
   { path: "/company-setup", label: "Company setup", Icon: Settings },
@@ -20,7 +22,6 @@ export function Sidebar({ snapshot, currentPath, select }: SidebarProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const pickerId = useId();
-  const companyLabelId = useId();
   const picker = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);

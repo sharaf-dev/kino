@@ -80,3 +80,22 @@
   color: #586963;
   font-size: 0.83rem;
 }
+
+.switchCompany {
+  margin-block-start: 0.9rem;
+  border: 1px solid #a4bdaf;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  background: white;
+  color: #126148;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.switchCompany:hover { background: #edf6ef; }
+
+.switchCompany:focus-visible {
+  outline: 3px solid #196647;
+  outline-offset: 3px;
+}

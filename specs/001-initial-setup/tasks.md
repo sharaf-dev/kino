@@ -47,7 +47,7 @@ Tasks marked [P] can run beside another ready task after their prerequisites lan
 
 - [X] T016 [P] [US3] Implement the owner-scoped switch operation in `web/src/server/store/select.ts` per model and API. Verify selection-only updates, unknown and out-of-owner IDs, atomic snapshot consistency and fresh-session restoration using the local D1 matrix in quickstart. Check the active contact and optional email follow the selected company.
 - [X] T017 [US3] Wire selection PATCH in `web/app/api/workspace/selection/route.ts` per API. Verify the browser supplies only companyId, unknown targets return 404, unauthorized calls perform zero writes, and success returns the persisted period and scoped counts.
-- [ ] T018 [US3] Connect the directory switch control in `web/src/ui/setup/CompanyDirectory.tsx` through the shared provider using a connected component exported alongside the presentational directory. Mount it in `web/app/(workspace)/company-setup/page.tsx` alongside the profile forms. Verify the sidebar and directory both switch via the same action, keep the current route and period, and preserve prior confirmed state on failure. Run the two-browser and keyboard checks in quickstart.
+- [X] T018 [US3] Connect the directory switch control in `web/src/ui/setup/CompanyDirectory.tsx` through the shared provider using a connected component exported alongside the presentational directory. Mount it in `web/app/(workspace)/company-setup/page.tsx` alongside the profile forms. Verify the sidebar and directory both switch via the same action, keep the current route and period, and preserve prior confirmed state on failure. Run the two-browser and keyboard checks in quickstart.
 
 ## Phase 6 — Release verification
 
