@@ -2,7 +2,7 @@
 
 ## Hosting and identity
 
-**Decision.** Adopt the Sites Vinext starter with React, Next.js App Router and the starter's Worker build. Use a private Site and compare the server-provided site-scoped user ID with the operator-configured `ACCOUNTANT_USER_ID` on every protected page and route. Missing configuration denies all access. Configure the designated account before opening the portal. The loopback starter identity is suitable for local development.
+**Decision.** Adopt the Sites Vinext starter with React, Next.js App Router and the starter's Worker build. Use a private Site and compare the server-provided site-scoped user ID with the operator-configured `ACCOUNTANT_USER_ID` on every protected page and route. Missing configuration denies workspace and API access. The signed-in setup view displays the visitor's own site-scoped ID for the operator to configure. The loopback starter identity is suitable for local development.
 
 **Rationale.** Sites authenticates visitors, but sign-in alone does not determine which accountant owns Kino. Configure the trusted ID out of band. Use the starter's server-only identity helpers behind Sites ingress, dynamic rendering, and private, uncached responses. Email, company contact fields, browser-supplied identity and service credentials cannot establish membership. The starter emits the Worker entry point with its `sites()` build integration. [Sites data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections) · Installed Sites 1.1.7, `references/identity-and-secrets.md` and `templates/vinext-starter/README.md`.
 

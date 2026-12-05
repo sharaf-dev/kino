@@ -46,7 +46,9 @@ describe("designated accountant access", () => {
     const response = Response.json({ data: "workspace" });
     const read = vi.fn(async () => response);
 
-    expect(await requireAccountantPage("/company-setup")).toEqual(expected);
+    expect(await requireAccountantPage("/company-setup")).toEqual({
+      status: "authorized", accountant: expected,
+    });
     expect(await withAccountantApi(read)).toBe(response);
     expect(read).toHaveBeenCalledExactlyOnceWith(expected);
     expect(redirect).not.toHaveBeenCalled();
@@ -57,26 +59,33 @@ describe("designated accountant access", () => {
       reason: "missing configuration",
       configuredId: undefined,
       userId: accountantId,
+      pageAccess: { status: "setup-required", userId: accountantId },
     },
-    { reason: "empty configuration", configuredId: "", userId: accountantId },
+    {
+      reason: "empty configuration",
+      configuredId: "",
+      userId: accountantId,
+      pageAccess: { status: "setup-required", userId: accountantId },
+    },
     {
       reason: "wrong ID with the same email",
       configuredId: accountantId,
       userId: "someone-else",
+      pageAccess: { status: "access-denied" },
     },
   ])(
     "denies a signed-in user with $reason before any data call",
-    async ({ configuredId, userId }) => {
+    async ({ configuredId, userId, pageAccess }) => {
       env.ACCOUNTANT_USER_ID = configuredId;
       useIdentity(userId);
       const readPage = vi.fn();
       const readApi = vi.fn();
 
-      const accountant = await requireAccountantPage("/company-setup");
-      if (accountant) readPage(accountant);
+      const access = await requireAccountantPage("/company-setup");
+      if (access.status === "authorized") readPage(access.accountant);
       const response = await withAccountantApi(readApi);
 
-      expect(accountant).toBeNull();
+      expect(access).toEqual(pageAccess);
       expect(redirect).not.toHaveBeenCalled();
       expect(readPage).not.toHaveBeenCalled();
       expect(readApi).not.toHaveBeenCalled();

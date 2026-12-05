@@ -9,6 +9,7 @@ import {
 type AccountantAccess =
   | { status: "authorized"; accountant: ChatGPTUser }
   | { status: "sign-in-required" }
+  | { status: "setup-required"; userId: string }
   | { status: "access-denied" };
 
 async function getAccountantAccess(): Promise<AccountantAccess> {
@@ -16,7 +17,8 @@ async function getAccountantAccess(): Promise<AccountantAccess> {
   if (!accountant) return { status: "sign-in-required" };
 
   const designatedId = env.ACCOUNTANT_USER_ID;
-  if (!designatedId || accountant.userId !== designatedId) {
+  if (!designatedId) return { status: "setup-required", userId: accountant.userId };
+  if (accountant.userId !== designatedId) {
     return { status: "access-denied" };
   }
 
@@ -25,13 +27,13 @@ async function getAccountantAccess(): Promise<AccountantAccess> {
 
 export async function requireAccountantPage(
   returnTo: string,
-): Promise<ChatGPTUser | null> {
+): Promise<Exclude<AccountantAccess, { status: "sign-in-required" }>> {
   const access = await getAccountantAccess();
   if (access.status === "sign-in-required") {
     redirect(chatGPTSignInPath(returnTo));
   }
 
-  return access.status === "authorized" ? access.accountant : null;
+  return access;
 }
 
 export async function withAccountantApi(

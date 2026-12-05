@@ -8,6 +8,8 @@
 
 Both pages render the same sidebar, current page indicator, verified accountant identity and role, and “Synthetic demo data”. Link the two available pages. Future Documents, Client request and Activity consumers use the same selection and authorization contract. Signed-out navigation uses Sites sign-in with a same-origin return path. A different signed-in accountant sees an access-denied view before the shell renders.
 
+When `ACCOUNTANT_USER_ID` is unset, a signed-in visitor sees their own verified Sites account ID as selectable text and instructions to configure the variable. The setup view does not load the workspace or grant access to its APIs.
+
 **Picker.** Follow the green palette and layout in the [reference](../../../design-reference/index.html). The “Switch company” button opens the popover and focuses a labelled search field. Filter on case-insensitive name substring. Results show initials from the first two words and a checkmark plus accessible selected state. Keep “Manage companies” available for empty results. Tab and Enter or Space operate native buttons. Escape dismisses and returns focus to the opener. Selecting keeps the current route. Manage companies navigates to /company-setup.
 
 **Form.** Use labelled Company name, Full name, Email and Phone number fields. Explain “Details are saved to this workspace.” Add company opens a dialog. Cancel and Escape discard the unsaved add and restore focus to the trigger. Keep edits in the form, associate errors with fields, focus the first invalid field, and announce confirmed saves or failures. The same-name case uses contacts in panel summaries to distinguish profiles. Use visible focus indicators and an accessible current-page label.

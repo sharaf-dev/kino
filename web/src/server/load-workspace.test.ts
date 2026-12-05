@@ -3,6 +3,8 @@ import { unstable_noStore as noStore } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { beforeEach, expect, test, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import ProtectedWorkspaceLayout from "../../app/(workspace)/layout";
 import { GET } from "../../app/api/workspace/route";
 import { makeSnapshot } from "../workspace/testing/snapshot";
 import { loadWorkspace } from "./load-workspace";
@@ -35,6 +37,7 @@ beforeEach(() => {
 });
 
 test("GET requires sign-in and the page preserves its return path", async () => {
+  delete env.ACCOUNTANT_USER_ID;
   setIdentity(null);
 
   const response = await GET();
@@ -49,7 +52,7 @@ test("GET requires sign-in and the page preserves its return path", async () => 
 test.each([
   { configuredId: ownerId, actualId: "another-synthetic-user" },
   { configuredId: undefined, actualId: ownerId },
-])("denies GET and page access before bootstrapping for $actualId with configuration $configuredId", async ({ configuredId, actualId }) => {
+])("denies GET and renders the appropriate page before bootstrapping for $actualId with configuration $configuredId", async ({ configuredId, actualId }) => {
   env.ACCOUNTANT_USER_ID = configuredId;
   setIdentity(actualId);
 
@@ -57,7 +60,19 @@ test.each([
   expect(response.status).toBe(403);
   expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   expect(await response.json()).toEqual({ error: { code: "ACCESS_DENIED" } });
-  await expect(loadWorkspace(returnTo)).resolves.toBeNull();
+  const markup = renderToStaticMarkup(await ProtectedWorkspaceLayout({
+    children: "Private workspace content",
+  }));
+  if (configuredId) {
+    expect(markup).toContain("<h1>Access denied</h1>");
+    expect(markup).not.toContain(actualId);
+    expect(markup).not.toContain(configuredId);
+  } else {
+    expect(markup).toContain("<h1>Workspace setup required</h1>");
+    expect(markup).toContain("<code>ACCOUNTANT_USER_ID</code>");
+    expect(markup).toContain(`<code>${actualId}</code>`);
+  }
+  expect(markup).not.toContain("Private workspace content");
   expect(readWorkspace).not.toHaveBeenCalled();
 });
 
@@ -83,7 +98,9 @@ test("reads a fresh owner-scoped snapshot for GET and page requests", async () =
   expect(response.status).toBe(200);
   expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   expect(await response.json()).toEqual(first);
-  await expect(loadWorkspace(returnTo)).resolves.toEqual(second);
+  await expect(loadWorkspace(returnTo)).resolves.toEqual({
+    status: "authorized", snapshot: second,
+  });
   expect(noStore).toHaveBeenCalledOnce();
   expect(vi.mocked(readWorkspace).mock.calls).toEqual([[ownerId], [ownerId]]);
 });

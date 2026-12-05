@@ -10,9 +10,19 @@ export const dynamic = "force-dynamic";
 export default async function ProtectedWorkspaceLayout({ children }: { children: ReactNode }) {
   const requestHeaders = await headers();
   const returnTo = requestHeaders.get("x-kino-workspace-path") ?? "/month-end-review";
-  const snapshot = await loadWorkspace(returnTo);
+  const workspace = await loadWorkspace(returnTo);
 
-  if (!snapshot) {
+  if (workspace.status === "setup-required") {
+    return (
+      <main className={styles.denied}>
+        <h1>Workspace setup required</h1>
+        <p>Set <code>ACCOUNTANT_USER_ID</code> to your Kino account ID to enable workspace access.</p>
+        <p>Your Kino account ID is <code>{workspace.userId}</code>.</p>
+      </main>
+    );
+  }
+
+  if (workspace.status === "access-denied") {
     return (
       <main className={styles.denied}>
         <h1>Access denied</h1>
@@ -22,7 +32,7 @@ export default async function ProtectedWorkspaceLayout({ children }: { children:
   }
 
   return (
-    <WorkspaceProvider initialSnapshot={snapshot}>
+    <WorkspaceProvider initialSnapshot={workspace.snapshot}>
       <WorkspaceShell>{children}</WorkspaceShell>
     </WorkspaceProvider>
   );
