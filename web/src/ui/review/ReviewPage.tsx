@@ -142,11 +142,13 @@ function CompanyMonth({ scope: { companyId, period }, companyName, client, refre
         <div className={styles.heading}>
           <form className={styles.period} onSubmit={(event) => { event.preventDefault(); void selectPeriod(); }}>
             <CalendarDays size={16} aria-hidden="true" />
-            <select className={styles.month} aria-label="Month" value={month} disabled={changingPeriod}
+            <label htmlFor="review-month">Month</label>
+            <select id="review-month" className={styles.month} aria-label="Month" value={month} disabled={changingPeriod}
               onChange={(event) => { setMonth(event.target.value); setSelectionError(undefined); }}>
               {months.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
-            <input className={styles.year} aria-label="Year" value={year} disabled={changingPeriod}
+            <label htmlFor="review-year">Year</label>
+            <input id="review-year" className={styles.year} aria-label="Year" value={year} disabled={changingPeriod}
               onChange={(event) => { setYear(event.target.value); setSelectionError(undefined); }}
               pattern="[0-9]{4}" inputMode="numeric" maxLength={4} required />
             {periodChanged && <button className={styles.apply} type="submit" disabled={changingPeriod}>

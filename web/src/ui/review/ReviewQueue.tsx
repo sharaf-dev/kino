@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, CircleAlert, CircleCheck, Search } from "lucide-react";
+import { ChevronDown, TriangleAlert, CircleCheck, Search } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { ProofState, QueueCategory, ReviewQueueProps, ReviewRow, WarningCode } from "../../review/contract";
 import styles from "./ReviewQueue.module.css";
@@ -34,7 +34,7 @@ const attention: Selection = { view: "attention", category: "all" };
 const views: { id: View; label: string }[] = [
   { id: "attention", label: "Needs attention" },
   { id: "clear", label: "Clear" },
-  { id: "all", label: "All" },
+  { id: "all", label: "All transactions" },
 ];
 const pageSize = 15;
 
@@ -96,17 +96,17 @@ export function ReviewQueue({ rows, summary, onReview, toolbar, subtitle }: Queu
       <section className={styles.complete} aria-label="Completeness">
         <div>
           <h2><CircleCheck size={18} aria-hidden="true" />Month completeness</h2>
-          <p>{summary.total} total transactions · {summary.clear} clear · {summary.needsAttention} {summary.needsAttention === 1 ? "needs" : "need"} attention</p>
+          <p>{summary.total} total transactions</p>
           <progress max={100} value={summary.percentComplete} aria-label="Month completeness" />
         </div>
         <p className={styles.completeNumber}><strong>{summary.percentComplete}%</strong><span>Complete</span></p>
       </section>
       <div className={styles.cards} aria-label="Transaction counts" role="group">
         <button type="button" onClick={() => select({ view: "clear", category: "all" })} aria-pressed={selection.view === "clear"}>
-          <span><CircleCheck size={17} aria-hidden="true" />Clear</span><strong>{summary.clear}</strong>
+          <span><CircleCheck size={17} aria-hidden="true" />Clear</span><strong>{summary.clear}</strong><small>These transactions need no further review.</small>
         </button>
         <button type="button" onClick={() => select(attention)} aria-pressed={selection.view === "attention"}>
-          <span><CircleAlert size={17} aria-hidden="true" />Needs attention</span><strong>{summary.needsAttention}</strong>
+          <span><TriangleAlert size={17} aria-hidden="true" />Needs attention</span><strong>{summary.needsAttention}</strong><small>Review missing proof, flagged transactions or unclear payment purposes.</small>
         </button>
       </div>
       <section className={styles.queue} aria-label="Transactions">

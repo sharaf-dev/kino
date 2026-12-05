@@ -43,12 +43,12 @@
 
 .month,
 .year {
-  background: transparent;
-  border: 1px solid transparent;
+  background: #fff;
+  border: 1px solid #dbe5df;
   border-radius: 0.3rem;
   color: inherit;
   min-height: 1.75rem;
-  padding-inline: 0.2rem;
+  padding-inline: 0.5rem;
 }
 
 .month:hover,
@@ -57,7 +57,7 @@
 }
 
 .year {
-  width: 3rem;
+  width: 3.8rem;
 }
 
 .apply {

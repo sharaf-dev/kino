@@ -30,7 +30,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             <DialogTrigger asChild>
               <button className={styles.demoButton} type="button">
                 <Shield size={16} aria-hidden="true" />
-                Demo data
+                Privacy preview
               </button>
             </DialogTrigger>
             <DialogContent showCloseButton={false}>
