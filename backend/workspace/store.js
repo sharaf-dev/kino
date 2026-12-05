@@ -12,7 +12,7 @@ export const sampleCompany = "primary";
 const stateChunkBytes = 768 * 1024;
 export const uuid = () => crypto.randomUUID();
 export const emptyState = () => ({
-  rows: [], docs: [], items: {}, proposal: [], messages: [], activity: [],
+  rows: [], docs: [], items: {}, proposal: [], messages: [], earlierMessages: [], activity: [],
   approved: false, signed: false,
 });
 
@@ -109,6 +109,7 @@ export async function snapshot(db, record) {
     items: data.items,
     proposal: data.proposal,
     messages: data.messages,
+    earlierMessages: data.earlierMessages ?? [],
     activity: data.activity,
     approved: data.approved,
     signed: data.signed,
@@ -160,12 +161,21 @@ export async function currentSnapshot(db, userId) {
   return snapshot(db, await activeWorkspace(db, userId));
 }
 
-export function invalidateEvidence(data) {
-  const open = new Set(check(data).filter(row => row.open).map(row => row.id));
-  data.proposal = data.proposal.filter(item => (item.edited || item.removed) && open.has(item.id));
+function archiveMessages(data) {
+  data.earlierMessages ??= [];
+  for (const { id, role, mode, content, privacy } of data.messages) {
+    data.earlierMessages.push({ id, role, mode, content, privacy });
+  }
   data.messages = [];
 }
 
+export function invalidateEvidence(data) {
+  const open = new Set(check(data).filter(row => row.open).map(row => row.id));
+  data.proposal = data.proposal.filter(item => (item.edited || item.removed) && open.has(item.id));
+  archiveMessages(data);
+}
+
 export function resetStatement(data) {
-  Object.assign(data, { items: {}, proposal: [], messages: [], approved: false });
+  archiveMessages(data);
+  Object.assign(data, { items: {}, proposal: [], approved: false });
 }

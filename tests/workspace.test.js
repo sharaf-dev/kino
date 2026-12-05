@@ -264,8 +264,69 @@ test("proof replacement invalidates decisions with changed evidence and retains 
   assert.notEqual(replaced.docs[0].id, partial.docs[0].id);
   assert.equal(replaced.rows[0].open, true);
   assert.deepEqual(replaced.messages, []);
+  assert.deepEqual(replaced.earlierMessages, drafted.messages.map(({ id, role, mode, content, privacy }) =>
+    ({ id, role, mode, content, privacy })));
   const query = new URLSearchParams({ companyId: "primary", period: "2026-11" });
   assert.equal(await (await readFile(env, accountant, partial.docs[0].fileId, query)).text(), pdf);
+});
+
+test("evidence revisions preserve a scoped, read-only transcript and start fresh conversations", async () => {
+  const env = setup();
+  const first = await upload(env, await read(env), { requestId: "first" });
+  const { id } = first.rows[0];
+  const proof = await upload(env, first, { kind: "proof" });
+  const privacy = { local: false, provider: "NVIDIA NIM", model: "example-model", requests: [
+    { messages: [{ role: "user", content: "Masked input" }] },
+  ] };
+  const chat = { mode: "chat", requestId: "question", question: "Ask about the original records." };
+  const original = await run(env, proof, chat, () => result([{ id, text: "Please provide proof." }], {
+    transactionIds: [id], documentIds: [proof.docs[0].id], privacy,
+  }));
+  assert.deepEqual(original.messages.at(-1).transactionIds, [id]);
+  assert.deepEqual(original.messages.at(-1).documentIds, [proof.docs[0].id]);
+  assert.deepEqual((await read(env)).messages, original.messages);
+  assert.deepEqual((await read(env)).earlierMessages, []);
+
+  const replace = { requestId: "second", confirmed: true, content: csv.replace("Hardware Shop", "Replacement Shop") };
+  const replaced = await upload(env, original, replace);
+  const earlier = original.messages.map(({ transactionIds, documentIds, ...message }) => message);
+  assert.equal(replaced.rows[0].id, id);
+  assert.deepEqual(replaced.messages, []);
+  assert.deepEqual(replaced.earlierMessages, earlier);
+  assert.deepEqual(replaced.proposal, []);
+  assert.deepEqual(replaced.items, {});
+  await reject(change(env, replaced, { action: "useDraft", items: original.proposal, removedIds: [] }), 404);
+  await reject(run(env, original, chat, () => assert.fail("old run was repeated")), 409);
+
+  const next = await run(env, replaced, { ...chat, question: "Ask about the replacement records." }, current => {
+    assert.deepEqual(current.messages, []);
+    return result();
+  });
+  assert.deepEqual((await upload(env, original, replace)).messages, next.messages);
+  assert.deepEqual((await upload(env, original, replace)).earlierMessages, earlier);
+  const decided = await change(env, next, { action: "decision", id, decision: "assumed", note: "Accountant verified the replacement payment." });
+  const transcript = [...earlier, ...next.messages.map(({ transactionIds, documentIds, ...message }) => message)];
+  assert.deepEqual(decided.earlierMessages, transcript);
+  assert.deepEqual(decided.messages, []);
+
+  const review = await run(env, decided, { mode: "review", requestId: "review" }, () => result());
+  const sample = await change(env, review, { action: "sample", confirmed: true });
+  const [{ transactionIds, documentIds, ...reviewMessage }] = review.messages;
+  transcript.push(reviewMessage);
+  assert.deepEqual(sample.earlierMessages, transcript);
+  assert.deepEqual(sample.messages, []);
+  const current = await run(env, sample, chat, () => result());
+  const otherMonth = await change(env, current, { action: "select", period: "2026-10" });
+  const otherCompany = await change(env, otherMonth, { action: "select", companyId: "meranti", period: "2026-11" });
+  const otherAccount = await readWorkspace({ ...env, KINO_ACCOUNTANT_USER_ID: undefined }, "other");
+  for (const workspace of [otherMonth, otherCompany, otherAccount]) {
+    assert.deepEqual(workspace.messages, []);
+    assert.deepEqual(workspace.earlierMessages, []);
+  }
+  const returned = await change(env, otherCompany, { action: "select", companyId: "primary" });
+  assert.deepEqual(returned.messages, current.messages);
+  assert.deepEqual(returned.earlierMessages, transcript);
+  assert.deepEqual((await read(env)).earlierMessages, transcript);
 });
 
 test("a failed D1 publication removes the staged original and can be retried safely", async () => {
@@ -341,11 +402,19 @@ test("a workspace written before chunk storage migrates on its next edit", async
   const initial = await read(env);
   const legacy = env.sqlite.prepare("SELECT state FROM workspaces WHERE company_id = 'primary'").get();
   const state = JSON.parse(legacy.state);
+  delete state.earlierMessages;
+  const message = { id: "legacy", role: "assistant", content: "Existing answer.", privacy: { local: true } };
+  state.messages.push({ ...message, transactionIds: ["t1"] });
   state.activity.push({ time: "2026-12-01T01:00:00Z", event: "Legacy event", detail: "Keep this activity." });
   env.sqlite.prepare("UPDATE workspaces SET state = ? WHERE company_id = 'primary'").run(JSON.stringify(state));
-  assert.equal((await read(env)).activity[0].event, "Legacy event");
+  const reopened = await read(env);
+  assert.equal(reopened.activity[0].event, "Legacy event");
+  assert.deepEqual(reopened.messages, state.messages);
+  assert.deepEqual(reopened.earlierMessages, []);
   const updated = await change(env, initial, { action: "sample" });
   assert.equal(updated.activity[0].event, "Legacy event");
+  assert.deepEqual(updated.messages, []);
+  assert.deepEqual(updated.earlierMessages, [message]);
   assert.equal(updated.rows.length, 38);
   assert.equal(env.sqlite.prepare("SELECT state FROM workspaces WHERE company_id = 'primary'").get().state, "{}");
 });
