@@ -55,3 +55,18 @@ Choose the row for the behavior the task changes. Run destructive scenarios on d
 ## Task handoff and deployment
 
 Each implementer records the task ID, fixture, action and observed result, corrects any failure and commits the task. At the end of a phase the orchestrator builds, deploys and verifies that phase on the existing [Kino Site](https://kino-accountant-workspace.foggycoral11.chatgpt.site/login). Apply additive D1 migrations in release order. Record participant and live-model measurements as pending when the necessary people or service are unavailable.
+
+## Observed acceptance · 5 December 2026
+
+The existing Kino Site received the upload, queue, request and closure phases as separate releases. Use synthetic data only. File intake currently accepts up to 16 MiB per original to bound the Worker's in-memory multipart and proof-processing buffers.
+
+| Criterion | Observed result |
+| --- | --- |
+| SC-001 · import speed and reconciliation | The built Worker parsed all 38 archive CSV transactions and reconciled RM28,450.00 opening to RM9,840.90 closing. It also parsed a selectable two-page PDF. A hosted disposable import reconciled to RM950.00. The timed, live approximately 40-line/50-proof import remains pending a model credential. |
+| SC-002 · reader and assignment accuracy | Promptfoo ran the production matcher against labelled synthetic readings and reproduced 40/40 assignments, with zero false matches on four absent-proof lines. The live reader has no configured API key. Its outage run returned retryable failures for all 50 inputs. Production document-type accuracy, combined live assignment accuracy and calibration of the provisional 0.85 confidence threshold remain unmeasured. |
+| SC-003 · warnings and sample | On labelled readings the production rules detected duplicate 2/2, amount mismatch 2/2, unsigned voucher 1/1 and unusually large payment 1/1, with zero falsely flagged clean lines. The hosted November demo returned 38 total, 33 clear, five open and 87% complete. Its tiles returned 33 matched, three missing, two flagged and one assumed. All five exception details opened through the API; a real Chrome session opened and dismissed the transaction drawer. |
+| SC-004 · client request | A hosted QA month generated a grounded fallback suggestion, saved an edited question and reopened the same text from a second session. Email preview included the latest edit and required safety sentence. Status stayed Not sent. Representative accountant walkthroughs conducted: 0/5. The unassisted usability threshold remains pending. |
+| SC-005 · closure and export | A built disposable Worker denied sign-off while an issue or active upload remained. All five November exceptions were decided. Excel opened the signed CSV with range A1:K39 (header plus 38 transactions). It contained 31 matched, five resolved and two assumed entries for those decisions. A competing sign-off and write produced one winner. Replacing evidence in a separate unsigned scenario reopened only the dependent decision. |
+| SC-006 · hosted durability | In the dedicated primary/2098-10 QA month, a second authorized session retrieved the statement and two deliberately blank proofs byte-for-byte. After sign-off it reopened the resolved decision, proof metadata, signed status and original edited draft. The saved question showed Already resolved and was excluded from email. A signed write returned 409 and CSV export remained available. The November demo was left unsigned. |
+
+The public Kino login and review page are live on Site version 16. The OpenAI Developers plugin was not installed and the hosted OPENAI_API_KEY was absent on the final check. The preprocessed sample and grounded request fallback work in that configuration.

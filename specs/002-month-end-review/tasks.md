@@ -73,7 +73,7 @@ In a fresh synthetic company-month, upload proof first, import and replace a sta
 - [X] T013 [P] [US1] **Processing progress and resume** in `web/src/server/review/advance.ts`. Own checks/advance route and `web/src/ui/review/useReviewProgress.ts`. Dispatch bounded parse/extract work using leases, expose explicit provisional recompute status until the matcher is registered, and return progress per file. Back off while leased and resume the original scope on reopen.
   **Requires** T009, T012. **Verify** Close and reopen during a mixed batch, simulate lease expiry and confirm results publish once into the originating month.
 
-- [ ] T014 [US1] **Deliver upload workflow** in `web/app/(workspace)/month-end-review/page.tsx`. Own `web/src/ui/review/ReviewPage.tsx` and `web/src/ui/review/client.ts`. Compose with WorkspaceProvider, scoped API client and separate month/year controls, initial zero counts, current company/CIMB context and the upload panel. Discard stale responses on switches and expose only ready actions.
+- [X] T014 [US1] **Deliver upload workflow** in `web/app/(workspace)/month-end-review/page.tsx`. Own `web/src/ui/review/ReviewPage.tsx` and `web/src/ui/review/client.ts`. Compose with WorkspaceProvider, scoped API client and separate month/year controls, initial zero counts, current company/CIMB context and the upload panel. Discard stale responses on switches and expose only ready actions.
   **Requires** T010, T011, T013. **Verify** From the deployed page import proof before a statement, reconcile a statement, retry a failed proof and retrieve originals in a second session.
 
 ## Phase 4 · US2 · Understand completeness and investigate exceptions (P1)
@@ -83,57 +83,57 @@ Using the preprocessed scoped sample, reproduce the four tiles and all five open
 - [X] T015 [P] [US2] **Evidence allocation engine** in `web/src/server/review/allocate.ts`. Implement eligibility, duplicate representatives, party/date/amount windows, pooled invoices, instalments, manual reservations and bounded ambiguity handling per Rules. Return linked amounts, candidates and reasons. Keep set-aside documents inspectable.
   **Requires** F. **Verify** Run labelled assignment evaluation including inclusive boundaries, ambiguous equal candidates, insufficient proof and no double allocation.
 
-- [ ] T016 [P] [US2] **Warnings, queue and counters** in `web/src/server/review/classify-lines.ts`. Implement four warning predicates, open category precedence, evidence basis invalidation, fallback choices, overlap-aware tile counts and completeness. Use typed allocation outputs from the contract.
+- [X] T016 [P] [US2] **Warnings, queue and counters** in `web/src/server/review/classify-lines.ts`. Implement four warning predicates, open category precedence, evidence basis invalidation, fallback choices, overlap-aware tile counts and completeness. Use typed allocation outputs from the contract.
   **Requires** F. **Verify** Feed labelled rows through the evaluator. Verify duplicate pair, mismatch, unsigned/large payment, one count per open row, and independent ATM/fee behavior.
 
 - [X] T017 [P] [US2] **Preprocessed November loader** in `web/src/server/review/sample.ts`. Own sample route. Stage versioned synthetic originals and D1 snapshot from T002, then atomically publish the exact preprocessed state. Allow only unsigned primary November 2026 with revision-checked confirmation before replacing occupied data. Handle retry without orphaned visible records.
   **Requires** F. **Verify** Disable the model and load in a disposable primary November scope. Verify every oracle row, all 48 originals, cancellation and rejection in another month.
 
-- [ ] T018 [P] [US2] **Completeness and queue view** in `web/src/ui/review/ReviewQueue.tsx`. Own `ReviewQueue.module.css`. Build the green completeness panel, four explained clickable tiles, default queue, open-first all-transactions table, category filters, search and result count. Keep the month badge stable and Review as sole row action.
+- [X] T018 [P] [US2] **Completeness and queue view** in `web/src/ui/review/ReviewQueue.tsx`. Own `ReviewQueue.module.css`. Build the green completeness panel, four explained clickable tiles, default queue, open-first all-transactions table, category filters, search and result count. Keep the month badge stable and Review as sole row action.
   **Requires** F. **Verify** Use the typed November data to check overlapping tiles, all five open rows, search and keyboard selection.
 
-- [ ] T019 [P] [US2] **Evidence inspection** in `web/src/ui/review/LineReview.tsx`. Own `LineReview.module.css`, `web/src/server/review/line-detail.ts` and line-detail GET. Show statement context, proof amounts, original links, candidates, confidence, all warnings and fallback evidence. Provide a composition slot for US4 editing, with focus return to Review.
+- [X] T019 [P] [US2] **Evidence inspection** in `web/src/ui/review/LineReview.tsx`. Own `LineReview.module.css`, `web/src/server/review/line-detail.ts` and line-detail GET. Show statement context, proof amounts, original links, candidates, confidence, all warnings and fallback evidence. Provide a composition slot for US4 editing, with focus return to Review.
   **Requires** F. **Verify** Inspect the partial marketplace payout and ambiguous candidates in a seeded month; check scoped original access and keyboard return.
 
-- [ ] T020 [US2] **Publish live matches** in `web/src/server/review/recompute.ts`. Register recompute in `web/src/server/review/advance.ts` after T013. Atomically publish allocations, warnings, affected decision validity, provisional/settled state and the updated summary for the current generation. Handle late worker results.
+- [X] T020 [US2] **Publish live matches** in `web/src/server/review/recompute.ts`. Register recompute in `web/src/server/review/advance.ts` after T013. Atomically publish allocations, warnings, affected decision validity, provisional/settled state and the updated summary for the current generation. Handle late worker results.
   **Requires** T013, T015, T016. **Verify** Change proof during recompute and verify stale results cannot replace new counts. Run the combined labelled assignment and warning evaluation.
 
-- [ ] T021 [US2] **Deliver review queue and sample** in `web/src/ui/review/ReviewPage.tsx`. Compose queue, inspect dialog and confirmed sample load into the page. Use the frozen client interfaces and refresh on revision change. Apply FR-023 focus, loading and selection cues.
+- [X] T021 [US2] **Deliver review queue and sample** in `web/src/ui/review/ReviewPage.tsx`. Compose queue, inspect dialog and confirmed sample load into the page. Use the frozen client interfaces and refresh on revision change. Apply FR-023 focus, loading and selection cues.
   **Requires** T014, T017, T018, T019, T020. **Verify** Load November offline from model service. Check 38 total, 33 clear, five open, 87% complete and tile counts 33/3/2/1 against the live UI.
 
 ## Phase 5 · US3 · Prepare a specific client request (P1)
 
 Starting with seeded open rows, edit and save one question, remove another, reopen the draft and inspect the latest email. A resolved question keeps its saved wording and is excluded from the handoff.
 
-- [ ] T022 [P] [US3] **Grounded request suggestions** in `web/src/server/review/request-suggestions.ts`. Own draft/suggest route. Generate structured questions only for scoped open IDs, preserving immutable identifying details and grouping. Validate model output and provide an editable grounded fallback.
+- [X] T022 [P] [US3] **Grounded request suggestions** in `web/src/server/review/request-suggestions.ts`. Own draft/suggest route. Generate structured questions only for scoped open IDs, preserving immutable identifying details and grouping. Validate model output and provide an editable grounded fallback.
   **Requires** F. **Verify** For missing, flagged and payment-purpose rows inspect proposed questions with model available and unavailable; reject foreign IDs.
 
-- [ ] T023 [P] [US3] **Saved drafts and email handoff** in `web/src/server/review/drafts.ts`. Own draft GET/PUT and draft/email-preview routes. Persist ordered items, retain resolved wording and derive status at read/handoff. Validate latest edits, identifiers, unrelated links and blank questions, compose approved guidance and exact safety footer, and suppress resolved items. Use current contact or blank To. Preserve Not sent.
+- [X] T023 [P] [US3] **Saved drafts and email handoff** in `web/src/server/review/drafts.ts`. Own draft GET/PUT and draft/email-preview routes. Persist ordered items, retain resolved wording and derive status at read/handoff. Validate latest edits, identifiers, unrelated links and blank questions, compose approved guidance and exact safety footer, and suppress resolved items. Use current contact or blank To. Preserve Not sent.
   **Requires** F. **Verify** Save edited items, resolve one through seeded state, preview email, then resolve all. Verify filtered text, empty handoff, persisted edits and unchanged review decisions.
 
-- [ ] T024 [P] [US3] **Client request drawer** in `web/src/ui/review/RequestDrawer.tsx`. Own `RequestDrawer.module.css`. Build grouped right drawer, add/remove controls, inline validation, Save and encoded mailto from latest validated content, Already resolved state, disabled WhatsApp and no-outstanding explanation. Return focus on close.
+- [X] T024 [P] [US3] **Client request drawer** in `web/src/ui/review/RequestDrawer.tsx`. Own `RequestDrawer.module.css`. Build grouped right drawer, add/remove controls, inline validation, Save and encoded mailto from latest validated content, Already resolved state, disabled WhatsApp and no-outstanding explanation. Return focus on close.
   **Requires** F. **Verify** Use command callbacks to edit and remove questions, save/reopen and inspect the exact email link, including blank recipient.
 
-- [ ] T025 [US3] **Deliver request workflow** in `web/src/ui/review/ReviewPage.tsx`. Wire the purple/pink Draft/View action, drawer and scoped commands. Keep the latest edits through validation errors and refresh saved status when switching scopes.
+- [X] T025 [US3] **Deliver request workflow** in `web/src/ui/review/ReviewPage.tsx`. Wire the purple/pink Draft/View action, drawer and scoped commands. Keep the latest edits through validation errors and refresh saved status when switching scopes.
   **Requires** T021, T022, T023, T024. **Verify** From the live queue edit, save, reopen in a second session and inspect the email composer. Verify Kino still displays Not sent.
 
 ## Phase 6 · US4 · Decide exceptions, sign off and export (P1)
 
 Starting with a seeded queue, exercise all decision types. Sign-off must reject pending checks or open rows. After closure, verify inspection, lock enforcement and the full CSV in another session.
 
-- [ ] T026 [P] [US4] **Evidence and decision writes** in `web/src/server/review/decisions.ts`. Own line PATCH handler and lines/{lineId}/links route. Implement manual allocation replacement, unlink and automatic reset, category/note-only edits, Resolve/Dismiss/Record assumption, history and evidence-dependent reopening. Enqueue guarded recomputation with provisional counts.
+- [X] T026 [P] [US4] **Evidence and decision writes** in `web/src/server/review/decisions.ts`. Own line PATCH handler and lines/{lineId}/links route. Implement manual allocation replacement, unlink and automatic reset, category/note-only edits, Resolve/Dismiss/Record assumption, history and evidence-dependent reopening. Enqueue guarded recomputation with provisional counts.
   **Requires** T015, T016, T019. **Verify** Review paired payments and reject excess allocations. Try note-only, invalid decision, and each valid outcome, then replace proof and verify only affected decisions reopen.
 
 - [X] T027 [P] [US4] **Review editor and assumptions** in `web/src/ui/review/DecisionEditor.tsx`. Own `AssumptionsList.tsx` beside the editor. Implement category selection, candidate linking/unlink/auto, verification notes, fallback choices, resolve/dismiss/assume actions and consolidated assumptions for client agreement. Support read-only inspection after closure.
   **Requires** F. **Verify** Use the shared open/signed props to exercise validations, link restoration and persisted assumptions without editing signed rows.
 
-- [ ] T028 [P] [US4] **CSV export** in `web/src/server/review/export.ts`. Own export.csv route. Read the complete active generation in source order, aggregate multiple proof values per line, emit Excel-readable decimal RM, the eleven required headers, flags, reasons and unsigned/signed statuses. Escape untrusted text and CSV delimiters.
+- [X] T028 [P] [US4] **CSV export** in `web/src/server/review/export.ts`. Own export.csv route. Read the complete active generation in source order, aggregate multiple proof values per line, emit Excel-readable decimal RM, the eleven required headers, flags, reasons and unsigned/signed statuses. Escape untrusted text and CSV delimiters.
   **Requires** F. **Verify** Download from a filtered snapshot with quoted text and multiple proofs. Inspect all 38 rows, column order, fee, assumption, dismissed and open statuses.
 
-- [ ] T029 [P] [US4] **Atomic sign-off** in `web/src/server/review/sign-off.ts`. Own sign-off route. Recheck explicit confirmation, revision, populated statement, unsettled uploads/jobs and unique open count in one guarded write. Enforce lock/replay semantics from foundation across commands.
+- [X] T029 [P] [US4] **Atomic sign-off** in `web/src/server/review/sign-off.ts`. Own sign-off route. Recheck explicit confirmation, revision, populated statement, unsettled uploads/jobs and unique open count in one guarded write. Enforce lock/replay semantics from foundation across commands.
   **Requires** T020, T023, T026. **Verify** Race a confirmation against another tab's upload or draft edit and a worker completion. Verify either the mutation precedes eligibility checking or sign-off prevents its publication.
 
-- [ ] T030 [US4] **Deliver decision and closure controls** in `web/src/ui/review/ReviewPage.tsx`. Mount the editor in the line-review slot, assumptions list, export and confirmed sign-off actions. Re-read allowed actions after changes. Keep inspection and download available after sign-off and refresh stale confirmation state.
+- [X] T030 [US4] **Deliver decision and closure controls** in `web/src/ui/review/ReviewPage.tsx`. Mount the editor in the line-review slot, assumptions list, export and confirmed sign-off actions. Re-read allowed actions after changes. Keep inspection and download available after sign-off and refresh stale confirmation state.
   **Requires** T025, T026, T027, T028, T029. **Verify** Close five seeded exceptions, confirm sign-off, reopen from another browser, attempt a write and export all 38 rows/11 columns.
 
 ## Phase 7 · Polish and cross-cutting acceptance
@@ -162,7 +162,7 @@ Start T001, T002 and T003 together. Start T004 once T001 lands, T006 once T001 a
 ## Implementation evidence
 
 - T001 · 3b58cb0. TypeScript check passed. Independent review confirmed four typed snapshots and the warnings and decision basis on matcher results. Included in Site version 5.
-- T003 · 719bd8c. Fresh Worker build declares DB and BUCKET. Site version 5 deployed successfully with KINO_REVIEW_MODEL. Hosted original round trip and OPENAI_API_KEY presence remain pending.
+- T003 · 719bd8c. Fresh Worker build declares DB and BUCKET. Site version 5 deployed successfully with KINO_REVIEW_MODEL. T008 subsequently verified the hosted private-original round trip. Provisioning OPENAI_API_KEY remains pending.
 - T002 · a8296bb. Independent review compared archived originals against the source ZIP, verified digests and byte sizes, and confirmed the 38/48, 38/41 and 40/50 datasets.
 - T004 · aa14db4. Disposable Miniflare D1 preserved prior records and rejected invalid amounts, cross-scope references and duplicate slots/ordinals. Site version 6 succeeded. The hosted D1 overview lists all 15 new review tables and all five existing tables.
 - T006 · e1edd0b. Promptfoo 0.127.0 passed the 40/40 synthetic control and rejected a planted absent-proof assignment at 39/40. Live model accuracy remains an independent acceptance item.
@@ -176,3 +176,9 @@ Start T001, T002 and T003 together. Start T004 once T001 lands, T006 once T001 a
 - T015 · c977cc8. Labelled readings produced 40/40 exact assignments, including zero absent-proof false matches. Manual duplicate representative and conflict checks passed.
 - T017 · 414041b. The private fixture loaded with the model offline. D1/R2 verification covered all 38 lines, 49 original digests, confirmation, replay and the 33/3/2/1 tile counts.
 - T027 · Open and signed decision views and the grouped assumption rendered from the shared snapshots. TypeScript passed.
+- T014 · a997101. Phase US1 deployed as Site version 13. Hosted Chrome opened the upload screen. A disposable month reconciled its statement to RM950.00 and two deliberately blank proofs were retained. Original hashes for all three files matched in a second session.
+- T016 / T020 · db44ff3 and 783652f. The production matcher with labelled readings detected all six planted warning instances across four rule types. No clean line was falsely flagged. Local Worker checks rejected stale recompute publication.
+- T018 / T019 / T021 · 58a5c70, eaec86a and 3ba6ff8. Phase US2 deployed as version 14. The previously empty hosted demo loaded 38 transactions and 49 private originals. Its summary matches the full November oracle. Hosted Chrome opened and dismissed the transaction dialog.
+- T022–T025 · 4bf7f46, e9e411d, 2499f4f and 9ba645e. Focused checks verified grounded fallback suggestions, ordered persisted questions, URL and blank-item validation, encoded email and keyboard focus return.
+- T026 / T028–T030 · 65b4889, fa88efb, 05f4711, 6df97c3 and 70b9735. A built disposable Worker rejected early sign-off, closed the five sample exceptions, exported the 38-row/11-column CSV and reopened only the affected decision after proof replacement in an unsigned month.
+- Phase US3 · version 15. Hosted QA verified the saved request and latest email preview. Phase US4 · version 16. Excel opened the signed sample export at A1:K39. See the [acceptance record](quickstart.md#observed-acceptance--5-december-2026) for completed checks and outstanding measurements.
